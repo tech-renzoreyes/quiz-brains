@@ -1,0 +1,86 @@
+{
+    "name": "Quiz",
+    "type": "object",
+    "properties": {
+        "title": {
+            "type": "string"
+        },
+        "description": {
+            "type": "string"
+        },
+        "cover_image": {
+            "type": "string"
+        },
+        "questions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "question": {
+                        "type": "string"
+                    },
+                    "image_url": {
+                        "type": "string"
+                    },
+                    "options": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "text": {
+                                    "type": "string"
+                                },
+                                "is_correct": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    },
+                    "time_limit": {
+                        "type": "number"
+                    },
+                    "points": {
+                        "type": "number"
+                    }
+                }
+            }
+        },
+        "settings": {
+            "type": "object",
+            "properties": {
+                "default_time_limit": {
+                    "type": "number"
+                },
+                "shuffle_questions": {
+                    "type": "boolean"
+                },
+                "shuffle_options": {
+                    "type": "boolean"
+                },
+                "show_leaderboard": {
+                    "type": "boolean"
+                },
+                "sound_enabled": {
+                    "type": "boolean"
+                },
+                "music_volume": {
+                    "type": "number"
+                }
+            }
+        },
+        "status": {
+            "type": "string",
+            "enum": [
+                "draft",
+                "published"
+            ],
+            "default": "draft"
+        }
+    },
+    "required": [
+        "title"
+    ]
+}

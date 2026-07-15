@@ -1,0 +1,257 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap } from "lucide-react";
+import QuestionEditor from "@/components/quiz/QuestionEditor";
+import ImportPanel from "@/components/quiz/ImportPanel";
+import { generateGamePin } from "@/lib/gameUtils";
+
+function createEmptyQuestion() {
+  return {
+    id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+    question: "",
+    options: [
+      { text: "", is_correct: true },
+      { text: "", is_correct: false },
+      { text: "", is_correct: false },
+      { text: "", is_correct: false },
+    ],
+    time_limit: 20,
+    points: 1000,
+  };
+}
+
+export default function CreateQuiz() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [questions, setQuestions] = useState([createEmptyQuestion()]);
+  const [settings, setSettings] = useState({
+    default_time_limit: 20,
+    shuffle_questions: false,
+    shuffle_options: false,
+    show_leaderboard: true,
+    sound_enabled: true,
+    music_volume: 70,
+  });
+  const [saving, setSaving] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [loading, setLoading] = useState(!!id);
+  const [activeTab, setActiveTab] = useState("questions");
+
+  useEffect(() => {
+    if (id) loadQuiz();
+  }, [id]);
+
+  useEffect(() => {
+    if (searchParams.get("launch") === "true" && id && !loading) {
+      handleLaunchGame();
+    }
+  }, [loading, searchParams, id]);
+
+  const loadQuiz = async () => {
+    try {
+      const quiz = await base44.entities.Quiz.get(id);
+      setTitle(quiz.title || "");
+      setDescription(quiz.description || "");
+      setQuestions(quiz.questions?.length ? quiz.questions : [createEmptyQuestion()]);
+      if (quiz.settings) setSettings({ ...settings, ...quiz.settings });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async (status = "draft") => {
+    setSaving(true);
+    try {
+      const data = { title, description, questions, settings, status };
+      if (id) {
+        await base44.entities.Quiz.update(id, data);
+        return id;
+      } else {
+        const created = await base44.entities.Quiz.create(data);
+        navigate(`/create-quiz/${created.id}`, { replace: true });
+        return created.id;
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleQuestionsGenerated = (newQuestions, detectedTitle) => {
+    setQuestions((prev) => {
+      const existing = prev.filter((q) => q.question.trim() !== "");
+      return [...existing, ...newQuestions];
+    });
+    if (!title && detectedTitle) setTitle(detectedTitle);
+  };
+
+  const handleTitleDetected = (detectedTitle) => {
+    if (!title && detectedTitle) setTitle(detectedTitle);
+  };
+
+  const handleLaunchGame = async () => {
+    const savedId = await handleSave("published");
+    if (!savedId) return;
+    const pin = generateGamePin();
+    const session = await base44.entities.GameSession.create({
+      quiz_id: savedId,
+      game_pin: pin,
+      status: "lobby",
+      current_question_index: 0,
+      players: [],
+      quiz_snapshot_title: title,
+      quiz_snapshot_questions: questions,
+      quiz_snapshot_settings: settings,
+    });
+    navigate(`/host/${session.id}`);
+  };
+
+  const updateQuestion = (index, data) => {
+    const newQ = [...questions];
+    newQ[index] = data;
+    setQuestions(newQ);
+  };
+
+  const deleteQuestion = (index) => {
+    if (questions.length <= 1) return;
+    setQuestions(questions.filter((_, i) => i !== index));
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex items-center justify-center">
+        <div className="w-10 h-10 border-4 border-white/20 border-t-white rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-white/10 backdrop-blur-xl bg-purple-900/80">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => navigate("/")}>
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div className="flex items-center gap-2">
+              <Zap className="w-5 h-5 text-yellow-400" />
+              <span className="text-white font-bold hidden sm:block">QuizBlitz</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => setShowSettings(!showSettings)}>
+              <Settings className="w-4 h-4 mr-1" /> Config
+            </Button>
+            <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10 rounded-xl" onClick={() => handleSave()} disabled={saving}>
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Save className="w-4 h-4 mr-1" />}
+              Guardar
+            </Button>
+            <Button size="sm" className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl" onClick={handleLaunchGame} disabled={questions.filter(q => q.question.trim()).length === 0}>
+              <Play className="w-4 h-4 mr-1" /> Iniciar
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-4 py-6">
+        {/* Title Section */}
+        <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 p-5 mb-6">
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Título del Quiz"
+            className="text-2xl font-black bg-transparent border-0 text-white placeholder:text-white/30 focus-visible:ring-0 p-0 h-auto mb-2"
+          />
+          <Textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Descripción opcional..."
+            className="bg-transparent border-0 text-white/60 placeholder:text-white/20 focus-visible:ring-0 p-0 min-h-0 resize-none"
+            rows={1}
+          />
+        </div>
+
+        {/* Settings Panel */}
+        {showSettings && (
+          <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 p-5 mb-6 space-y-4">
+            <h3 className="text-white font-bold flex items-center gap-2"><Settings className="w-4 h-4" /> Configuración</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-white/70 text-sm">Tiempo por defecto</label>
+                <Select value={String(settings.default_time_limit)} onValueChange={(v) => setSettings({ ...settings, default_time_limit: Number(v) })}>
+                  <SelectTrigger className="bg-white/10 border-white/20 text-white"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[5, 10, 15, 20, 30, 45, 60, 90, 120].map((t) => (
+                      <SelectItem key={t} value={String(t)}>{t} segundos</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-white/70 text-sm">Volumen de música</label>
+                <input
+                  type="range" min="0" max="100"
+                  value={settings.music_volume}
+                  onChange={(e) => setSettings({ ...settings, music_volume: Number(e.target.value) })}
+                  className="w-full accent-purple-500"
+                />
+              </div>
+              {[
+                { key: "shuffle_questions", label: "Mezclar preguntas" },
+                { key: "shuffle_options", label: "Mezclar opciones" },
+                { key: "show_leaderboard", label: "Mostrar clasificación" },
+                { key: "sound_enabled", label: "Sonidos activados" },
+              ].map((item) => (
+                <div key={item.key} className="flex items-center justify-between">
+                  <label className="text-white/70 text-sm">{item.label}</label>
+                  <Switch checked={settings[item.key]} onCheckedChange={(v) => setSettings({ ...settings, [item.key]: v })} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Import / Generate */}
+        <ImportPanel
+          onQuestionsGenerated={handleQuestionsGenerated}
+          onTitleDetected={handleTitleDetected}
+          defaultTimeLimit={settings.default_time_limit}
+        />
+
+        {/* Questions */}
+        <div className="space-y-4">
+          {questions.map((q, i) => (
+            <QuestionEditor
+              key={q.id}
+              question={q}
+              index={i}
+              onChange={(data) => updateQuestion(i, data)}
+              onDelete={() => deleteQuestion(i)}
+            />
+          ))}
+        </div>
+
+        <Button
+          variant="outline"
+          className="w-full mt-4 border-dashed border-white/20 text-white/60 hover:text-white hover:bg-white/10 rounded-2xl py-6 text-base"
+          onClick={() => setQuestions([...questions, createEmptyQuestion()])}
+        >
+          <Plus className="w-5 h-5 mr-2" /> Agregar Pregunta
+        </Button>
+      </main>
+    </div>
+  );
+}
