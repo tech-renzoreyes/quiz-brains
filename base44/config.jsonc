@@ -1,9 +1,10 @@
 {
-    "name": "untitled",
-    "site": {
-        "installCommand": "npm install",
-        "buildCommand": "npm run build",
-        "serveCommand": "npm run dev",
-        "outputDirectory": "./dist"
-    }
+  "project": {
+    "name": "quiz-brains"
+  },
+  "site": {
+    "buildCommand": "npm run build",
+    "serveCommand": "npm run dev",
+    "outputDirectory": "dist"
+  }
 }

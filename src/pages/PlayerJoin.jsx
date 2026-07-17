@@ -11,6 +11,8 @@ import PlayerTimer from "@/components/game/PlayerTimer";
 import Podium from "@/components/game/Podium";
 import StartCountdown from "@/components/game/StartCountdown";
 
+import { generatePlayerIndividualReport } from "@/lib/reportGenerator";
+
 export default function PlayerJoin() {
   const [searchParams] = useSearchParams();
   const [step, setStep] = useState("pin"); // pin, avatar, waiting, playing, answered, result, finished
@@ -175,7 +177,7 @@ export default function PlayerJoin() {
           <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Zap className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-4xl font-black text-white">QuizBlitz</h1>
+          <h1 className="text-4xl font-black text-white">Quiz Brains</h1>
         </motion.div>
 
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="w-full max-w-sm space-y-4">
@@ -274,19 +276,26 @@ export default function PlayerJoin() {
     if (!currentQ) return null;
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col p-4">
-        <div className="text-center mb-4">
-          <p className="text-white/50 text-sm">Pregunta {(session.current_question_index || 0) + 1}</p>
-          <p className="text-white font-bold text-lg">{currentQ.question}</p>
-        </div>
-        <PlayerTimer startTime={session.question_start_time} timeLimit={currentQ.time_limit || 20} />
-        <div className="flex-1 grid grid-cols-1 gap-3 max-w-lg mx-auto w-full content-center">
-          {currentQ.options.map((opt, i) => (
-            <AnswerBlock key={i} index={i} text={opt.text} onClick={() => submitAnswer(i)} disabled={selectedAnswer !== null} selected={selectedAnswer === i} />
-          ))}
-        </div>
-        <div className="text-center">
-          <p className="text-white/40 text-xs">Puntuación: {myScore}</p>
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
+        <header className="p-4 flex justify-between items-center w-full max-w-4xl mx-auto">
+            <span className="text-white/60 text-sm font-bold uppercase tracking-wider">Pregunta {(session.current_question_index || 0) + 1}</span>
+            <div className="inline-block bg-black/20 rounded-full px-4 py-1.5">
+               <span className="text-white/70 font-bold text-sm">Score: <span className="text-white">{myScore}</span></span>
+            </div>
+        </header>
+
+        <div className="flex-1 flex flex-col items-center justify-center px-4 gap-6 max-w-4xl mx-auto w-full pb-8">
+          <PlayerTimer startTime={session.question_start_time} timeLimit={currentQ.time_limit || 20} />
+
+          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="bg-white/10 backdrop-blur-sm rounded-2xl px-6 md:px-8 py-6 border border-white/10 w-full text-center">
+            <h2 className="text-2xl md:text-3xl font-black text-white break-words">{currentQ.question}</h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 w-full">
+            {currentQ.options.map((opt, i) => (
+              <AnswerBlock key={i} index={i} text={opt.text} onClick={() => submitAnswer(i)} disabled={selectedAnswer !== null} selected={selectedAnswer === i} />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -377,20 +386,28 @@ export default function PlayerJoin() {
             <Podium players={sortedPlayers} />
           </div>
 
-          <Button
-            className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold rounded-2xl px-8"
-            onClick={() => {
-              setStep("pin");
-              setPin("");
-              setSession(null);
-              setMyScore(0);
-              setMyStreak(0);
-              setSelectedAnswer(null);
-              setLastResult(null);
-            }}
-          >
-            Jugar otro
-          </Button>
+          <div className="flex justify-center gap-4">
+            <Button
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold rounded-2xl px-6"
+              onClick={() => generatePlayerIndividualReport(session, nickname)}
+            >
+              📥 Mi Reporte
+            </Button>
+            <Button
+              className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold rounded-2xl px-8"
+              onClick={() => {
+                setStep("pin");
+                setPin("");
+                setSession(null);
+                setMyScore(0);
+                setMyStreak(0);
+                setSelectedAnswer(null);
+                setLastResult(null);
+              }}
+            >
+              Jugar otro
+            </Button>
+          </div>
         </motion.div>
       </div>
     );

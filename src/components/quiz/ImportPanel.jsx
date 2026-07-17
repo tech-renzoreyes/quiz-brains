@@ -40,43 +40,12 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
 
     for (const file of files) {
       try {
-        let extractedText = "";
-
         if (useCustomAI) {
-          try {
-            const extracted = await extractTextWithGemini({
-              apiKey: aiSettings.api_key,
-              model: aiSettings.model || "gemini-3.5-flash",
-              file,
-              maxTokens: aiSettings.max_tokens || 8192,
-            });
-            extractedText = extracted.content || "";
-            if (extracted.title) onTitleDetected?.(extracted.title);
-          } catch (extractErr) {
-            console.error("Extracción falló para", file.name, extractErr);
-          }
-          setDocuments((prev) => [...prev, { name: file.name, rawFile: file, extractedText, size: file.size }]);
+          // Optimization: Do not extract text immediately. We will send the raw files all at once when generating.
+          setDocuments((prev) => [...prev, { name: file.name, rawFile: file, extractedText: "", size: file.size }]);
         } else {
           const { file_url } = await base44.integrations.Core.UploadFile({ file });
-          try {
-            const extracted = await base44.integrations.Core.ExtractDataFromUploadedFile({
-              file_url,
-              json_schema: {
-                type: "object",
-                properties: {
-                  title: { type: "string" },
-                  content: { type: "string" },
-                },
-              },
-            });
-            if (extracted.status === "success" && extracted.output) {
-              extractedText = extracted.output.content || "";
-              if (extracted.output.title) onTitleDetected?.(extracted.output.title);
-            }
-          } catch (extractErr) {
-            console.error("Extracción falló para", file.name, extractErr);
-          }
-          setDocuments((prev) => [...prev, { name: file.name, file_url, extractedText, size: file.size }]);
+          setDocuments((prev) => [...prev, { name: file.name, file_url, extractedText: "", size: file.size }]);
         }
       } catch (err) {
         console.error("Error subiendo", file.name, err);
@@ -111,9 +80,10 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
 
       const count = parseInt(questionCount);
 
+      // Si no tenemos texto extraido previo, la IA leerá los archivos directamente
       const promptText = hasExtractedText
         ? `Basado en los siguientes apuntes de clase, genera exactamente ${count} preguntas tipo quiz de opción múltiple con un nivel de dificultad ${difficultyMap[difficulty]}. Cada pregunta debe tener exactamente 4 opciones y solo una correcta. Cubre los temas principales con preguntas variadas. Las preguntas deben estar en español.\n\nAPUNTES:\n${combinedText}`
-        : `Analiza los siguientes documentos de clase y genera exactamente ${count} preguntas tipo quiz de opción múltiple con un nivel de dificultad ${difficultyMap[difficulty]}. Cada pregunta debe tener exactamente 4 opciones y solo una correcta. Las preguntas deben estar en español.`;
+        : `Analiza los siguientes documentos adjuntos y genera exactamente ${count} preguntas tipo quiz de opción múltiple con un nivel de dificultad ${difficultyMap[difficulty]}. Cada pregunta debe tener exactamente 4 opciones y solo una correcta. Las preguntas deben estar en español.`;
 
       const jsonSchemaDescription = `Responde con un JSON que tenga esta estructura: { "quiz_title": "string", "questions": [{ "question": "string", "options": [{ "text": "string", "is_correct": boolean }] }] }. Asegurate de que cada pregunta tenga exactamente 4 opciones y solo una correcta (is_correct: true).`;
 
@@ -134,7 +104,7 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
         });
       } else {
         result = await base44.integrations.Core.InvokeLLM({
-          prompt: promptText,
+          prompt: `${promptText}\n\n${jsonSchemaDescription}`,
           file_urls: fileUrls,
           response_json_schema: {
             type: "object",
@@ -150,21 +120,18 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
                       type: "array",
                       items: {
                         type: "object",
-                        properties: {
-                          text: { type: "string" },
-                          is_correct: { type: "boolean" },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
+                        properties: { text: { type: "string" }, is_correct: { type: "boolean" } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         });
       }
 
-      if (result.questions) {
+      if (result && result.questions) {
         const newQuestions = result.questions.map((q) => ({
           id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
           question: q.question,
@@ -173,6 +140,9 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
           points: 1000,
         }));
         onQuestionsGenerated(newQuestions, result.quiz_title);
+        setDocuments([]);
+      } else {
+        setError("No se pudieron generar las preguntas.");
       }
     } catch (e) {
       console.error(e);

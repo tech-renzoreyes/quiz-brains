@@ -169,7 +169,38 @@ export default function HostGame() {
   };
 
   const copyPin = () => {
-    navigator.clipboard.writeText(session.game_pin);
+    const textToCopy = `${window.location.origin}/play?pin=${session.game_pin}`;
+    
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(textToCopy)
+        .then(() => showCopied())
+        .catch(err => {
+          fallbackCopyTextToClipboard(textToCopy);
+        });
+    } else {
+      fallbackCopyTextToClipboard(textToCopy);
+    }
+  };
+
+  const fallbackCopyTextToClipboard = (text) => {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-999999px";
+    textArea.style.top = "-999999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      showCopied();
+    } catch (err) {
+      console.error('Fallback: Oops, unable to copy', err);
+    }
+    document.body.removeChild(textArea);
+  };
+
+  const showCopied = () => {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -237,7 +268,7 @@ export default function HostGame() {
             </div>
           </motion.div>
 
-          <QRDisplay url={joinUrl} size={200} />
+          <QRDisplay url={`${window.location.origin}/play?pin=${session.game_pin}`} size={200} />
 
           <p className="text-white/40 text-sm text-center max-w-md">
             Los jugadores pueden escanear el QR o ir a <span className="text-white/70 font-mono">{window.location.origin}/play</span>

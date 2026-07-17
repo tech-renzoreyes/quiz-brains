@@ -24,7 +24,7 @@ export default function AnswerBlock({ index, text, onClick, disabled, selected, 
   return (
     <button className={classes} onClick={onClick} disabled={disabled}>
       <Icon className="w-6 h-6 md:w-8 md:h-8 flex-shrink-0" />
-      <span className="text-base md:text-xl font-bold text-left leading-tight">{text}</span>
+      <span className="text-base md:text-xl font-bold text-left leading-tight break-words flex-1">{text}</span>
     </button>
   );
 }

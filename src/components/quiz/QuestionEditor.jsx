@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { Trash2, Plus, Check } from "lucide-react";
 import { ANSWER_COLORS } from "@/lib/gameUtils";
 
@@ -60,11 +61,12 @@ export default function QuestionEditor({ question, index, onChange, onDelete }) 
       </div>
 
       <div className="p-5 space-y-4">
-        <Input
+        <Textarea
           value={question.question}
           onChange={(e) => updateField("question", e.target.value)}
           placeholder="Escribe tu pregunta aquí..."
-          className="text-lg font-semibold border-0 border-b-2 border-gray-200 rounded-none px-0 focus-visible:ring-0 focus-visible:border-purple-500"
+          className="text-lg font-semibold border-0 border-b-2 border-gray-200 rounded-none px-0 focus-visible:ring-0 focus-visible:border-purple-500 resize-none min-h-[60px]"
+          rows={2}
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -79,11 +81,12 @@ export default function QuestionEditor({ question, index, onChange, onDelete }) 
                   {opt.is_correct && <Check className="w-4 h-4" />}
                 </button>
                 <div className={`w-2 h-8 rounded-full ${color.bg}`} />
-                <Input
+                <Textarea
                   value={opt.text}
                   onChange={(e) => updateOption(optIndex, "text", e.target.value)}
                   placeholder={`Opción ${optIndex + 1}`}
-                  className="border-0 focus-visible:ring-0 flex-1 h-8"
+                  className="border-0 focus-visible:ring-0 flex-1 resize-none min-h-[40px] py-1"
+                  rows={1}
                 />
                 {question.options.length > 2 && (
                   <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-gray-400" onClick={() => removeOption(optIndex)}>

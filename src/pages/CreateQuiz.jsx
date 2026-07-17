@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap } from "lucide-react";
+import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap, Bot } from "lucide-react";
 import QuestionEditor from "@/components/quiz/QuestionEditor";
 import ImportPanel from "@/components/quiz/ImportPanel";
 import { generateGamePin } from "@/lib/gameUtils";
+import AISettingsDialog from "@/components/settings/AISettingsDialog";
 
 function createEmptyQuestion() {
   return {
@@ -31,6 +32,7 @@ export default function CreateQuiz() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [title, setTitle] = useState("");
+  const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState([createEmptyQuestion()]);
   const [settings, setSettings] = useState({
@@ -40,11 +42,13 @@ export default function CreateQuiz() {
     show_leaderboard: true,
     sound_enabled: true,
     music_volume: 70,
+    manual_progression: true,
   });
   const [saving, setSaving] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(!!id);
   const [activeTab, setActiveTab] = useState("questions");
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
 
   useEffect(() => {
     if (id) loadQuiz();
@@ -60,6 +64,7 @@ export default function CreateQuiz() {
     try {
       const quiz = await base44.entities.Quiz.get(id);
       setTitle(quiz.title || "");
+      setSubject(quiz.subject || "");
       setDescription(quiz.description || "");
       setQuestions(quiz.questions?.length ? quiz.questions : [createEmptyQuestion()]);
       if (quiz.settings) setSettings({ ...settings, ...quiz.settings });
@@ -73,7 +78,7 @@ export default function CreateQuiz() {
   const handleSave = async (status = "draft") => {
     setSaving(true);
     try {
-      const data = { title, description, questions, settings, status };
+      const data = { title, description, subject, questions, settings, status };
       if (id) {
         await base44.entities.Quiz.update(id, data);
         return id;
@@ -143,15 +148,18 @@ export default function CreateQuiz() {
       <header className="sticky top-0 z-50 border-b border-white/10 backdrop-blur-xl bg-purple-900/80">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => navigate("/")}>
+            <Button variant="ghost" size="icon" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => navigate("/docente")}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div className="flex items-center gap-2">
               <Zap className="w-5 h-5 text-yellow-400" />
-              <span className="text-white font-bold hidden sm:block">QuizBlitz</span>
+              <span className="text-white font-bold hidden sm:block">Quiz Brains</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => setAiSettingsOpen(true)}>
+              <Bot className="w-4 h-4 mr-1" /> IA
+            </Button>
             <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => setShowSettings(!showSettings)}>
               <Settings className="w-4 h-4 mr-1" /> Config
             </Button>
@@ -169,19 +177,32 @@ export default function CreateQuiz() {
       <main className="max-w-5xl mx-auto px-4 py-6">
         {/* Title Section */}
         <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 p-5 mb-6">
-          <Input
+          <Textarea
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Título del Quiz"
-            className="text-2xl font-black bg-transparent border-0 text-white placeholder:text-white/30 focus-visible:ring-0 p-0 h-auto mb-2"
-          />
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Descripción opcional..."
-            className="bg-transparent border-0 text-white/60 placeholder:text-white/20 focus-visible:ring-0 p-0 min-h-0 resize-none"
+            className="text-2xl font-black bg-transparent border-0 text-white placeholder:text-white/30 focus-visible:ring-0 p-0 mb-2 resize-none overflow-hidden"
             rows={1}
+            onInput={(e) => {
+              e.target.style.height = "auto";
+              e.target.style.height = e.target.scrollHeight + "px";
+            }}
           />
+          <div className="flex gap-4 mt-2">
+            <Input
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="Temática / Curso (Ej: Historia)"
+              className="bg-transparent border-0 border-b border-white/20 text-white/80 placeholder:text-white/30 focus-visible:ring-0 focus-visible:border-white/50 p-0 rounded-none h-8 max-w-[200px]"
+            />
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Descripción opcional..."
+              className="bg-transparent border-0 text-white/60 placeholder:text-white/20 focus-visible:ring-0 p-0 min-h-0 resize-none flex-1"
+              rows={1}
+            />
+          </div>
         </div>
 
         {/* Settings Panel */}
@@ -210,6 +231,7 @@ export default function CreateQuiz() {
                 />
               </div>
               {[
+                { key: "manual_progression", label: "Manual (Tú controlas)" },
                 { key: "shuffle_questions", label: "Mezclar preguntas" },
                 { key: "shuffle_options", label: "Mezclar opciones" },
                 { key: "show_leaderboard", label: "Mostrar clasificación" },
@@ -252,6 +274,8 @@ export default function CreateQuiz() {
           <Plus className="w-5 h-5 mr-2" /> Agregar Pregunta
         </Button>
       </main>
+
+      <AISettingsDialog open={aiSettingsOpen} onClose={() => setAiSettingsOpen(false)} />
     </div>
   );
 }

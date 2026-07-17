@@ -32,3 +32,8 @@ npx skills add base44/skills
 - Prefer the existing Base44 CLI workflow over adding new npm scripts for Base44-specific tasks.
 - Reuse the existing SDK client and Vite plugin patterns before adding new Base44 integration paths.
 - Run the relevant checks from `package.json` before finishing code changes.
+
+## AI Lessons Learned (Avoid Repeated Errors)
+1. **Never Escape Backticks (`\``) or Dollar Signs (`\$`) inside `write_to_file` or `replace_file_content` unless literally intended:** The tool automatically handles JSON string escaping. If I manually type `\\\` before a backtick in the tool's ReplacementContent payload, it will insert a literal backslash into the target file, breaking JavaScript syntax.
+2. **Double check Replacement bounds:** When targeting multiple lines with same content (like duplicate inputs), always ensure the context window targets the exact redundant block and double check after replacement.
+3. **Data Loss Prevention:** Always back up in-memory objects to a `.json` file (`db.json`) before restarting any node server to avoid wiping out user data.
