@@ -96,7 +96,7 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
           : documents.filter((d) => d.rawFile).map((d) => d.rawFile);
         result = await callGeminiAPI({
           apiKey: aiSettings.api_key,
-          model: aiSettings.model || "gemini-3.5-flash",
+          model: aiSettings.model || "gemini-3.1-flash-lite",
           maxTokens: aiSettings.max_tokens || 8192,
           prompt: `${promptText}\n\n${jsonSchemaDescription}`,
           fileUrls,
@@ -274,7 +274,7 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
       <div className="mt-3 text-xs flex items-center gap-1.5">
         {aiSettings?.ai_enabled && aiSettings?.api_key ? (
           <span className="text-green-400 flex items-center gap-1">
-            <Bot className="w-3.5 h-3.5" /> Usando tu API de Gemini ({aiSettings.model || "gemini-3.5-flash"})
+            <Bot className="w-3.5 h-3.5" /> Usando tu API de Gemini ({aiSettings.model || "gemini-3.1-flash-lite"})
           </span>
         ) : (
           <span className="text-white/40 flex items-center gap-1">

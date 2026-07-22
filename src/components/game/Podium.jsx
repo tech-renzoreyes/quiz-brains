@@ -34,7 +34,7 @@ export default function Podium({ players }) {
             <div className="text-4xl md:text-5xl mb-2">{player.avatar}</div>
             <p className="text-white font-bold text-sm md:text-base truncate max-w-[100px]">{player.name}</p>
             <p className="text-white/70 text-xs mb-2">{player.score} pts</p>
-            <div className={`${heights[i]} w-20 md:w-28 ${bgColors[i]} rounded-t-xl flex items-start justify-center pt-3`}>
+            <div className={`${heights[i]} w-16 sm:w-20 md:w-28 ${bgColors[i]} rounded-t-xl flex items-start justify-center pt-3`}>
               <span className="text-2xl md:text-3xl font-black text-white">{positions[i]}</span>
             </div>
           </motion.div>

@@ -261,7 +261,7 @@ export default function HostGame() {
           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-center">
             <p className="text-white/60 text-lg mb-2">PIN del juego</p>
             <div className="flex items-center gap-3">
-              <h1 className="text-6xl md:text-8xl font-black text-white tracking-[0.2em]">{session.game_pin}</h1>
+              <h1 className="text-5xl sm:text-6xl md:text-8xl font-black text-white tracking-[0.1em] sm:tracking-[0.2em]">{session.game_pin}</h1>
               <Button variant="ghost" size="icon" className="text-white/60 hover:text-white" onClick={copyPin}>
                 {copied ? <Check className="w-6 h-6 text-green-400" /> : <Copy className="w-6 h-6" />}
               </Button>
@@ -314,7 +314,7 @@ export default function HostGame() {
           {players.length > 0 && (
             <Button
               size="lg"
-              className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-black text-xl px-12 py-6 rounded-2xl shadow-2xl shadow-green-500/30 hover:scale-105 transition-transform"
+              className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-black text-xl px-8 sm:px-12 py-4 sm:py-6 rounded-2xl shadow-2xl shadow-green-500/30 hover:scale-105 transition-transform"
               onClick={startGame}
             >
               <Play className="w-6 h-6 mr-2" /> ¡Comenzar!
@@ -393,7 +393,7 @@ export default function HostGame() {
             ))}
           </div>
 
-          <div className="flex items-end gap-3 h-32 w-full max-w-md">
+          <div className="flex items-end gap-2 sm:gap-3 h-40 sm:h-48 w-full max-w-lg">
             {currentQuestion.options.map((opt, i) => {
               const count = players.filter((p) => p.answers?.find((a) => a.question_index === currentIndex && a.answer_index === i)).length;
               const maxCount = Math.max(1, ...currentQuestion.options.map((_, oi) =>
@@ -459,7 +459,7 @@ export default function HostGame() {
             🎉 ¡Juego Terminado!
           </motion.h1>
           <Podium players={players} />
-          <div className="flex flex-wrap gap-3 mt-8 justify-center">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-3 mt-8 justify-center w-full">
             <Button className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" onClick={() => navigate("/")}>
               <Home className="w-4 h-4 mr-2" /> Inicio
             </Button>

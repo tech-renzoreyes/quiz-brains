@@ -32,12 +32,6 @@ export default function PlayerJoin() {
   const prevStatusRef = useRef(null);
 
   useEffect(() => {
-    if (searchParams.get("pin")) {
-      setPin(searchParams.get("pin"));
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
     if (session?.id) {
       pollRef.current = setInterval(async () => {
         try {
@@ -83,14 +77,15 @@ export default function PlayerJoin() {
     return () => clearInterval(pollRef.current);
   }, [session?.id, playerId, step]);
 
-  const findSession = async () => {
+  const findSession = async (pinToSearch = pin) => {
     setError("");
     setJoining(true);
     try {
-      const sessions = await base44.entities.GameSession.filter({ game_pin: pin });
+      const sessions = await base44.entities.GameSession.filter({ game_pin: pinToSearch });
       const active = sessions.find((s) => s.status !== "finished");
       if (!active) {
         setError("No se encontró un juego con ese PIN");
+        setStep("pin");
         return;
       }
       setSession(active);
@@ -98,10 +93,22 @@ export default function PlayerJoin() {
       setStep("avatar");
     } catch (e) {
       setError("Error al buscar el juego");
+      setStep("pin");
     } finally {
       setJoining(false);
     }
   };
+
+  useEffect(() => {
+    const urlPin = searchParams.get("pin");
+    if (urlPin) {
+      setPin(urlPin);
+      if (urlPin.length === 6 && step === "pin") {
+        findSession(urlPin);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const joinGame = async () => {
     if (!name.trim()) return;
@@ -212,7 +219,7 @@ export default function PlayerJoin() {
           <h2 className="text-2xl font-black text-white">Elige tu avatar</h2>
         </motion.div>
 
-        <div className="grid grid-cols-6 gap-2 mb-6 max-w-xs">
+        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-3 mb-6 max-w-sm w-full">
           {AVATARS.map((a) => (
             <button
               key={a}
@@ -287,8 +294,8 @@ export default function PlayerJoin() {
         <div className="flex-1 flex flex-col items-center justify-center px-4 gap-6 max-w-4xl mx-auto w-full pb-8">
           <PlayerTimer startTime={session.question_start_time} timeLimit={currentQ.time_limit || 20} />
 
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="bg-white/10 backdrop-blur-sm rounded-2xl px-6 md:px-8 py-6 border border-white/10 w-full text-center">
-            <h2 className="text-2xl md:text-3xl font-black text-white break-words">{currentQ.question}</h2>
+          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="bg-white/10 backdrop-blur-sm rounded-2xl px-4 sm:px-6 md:px-8 py-4 sm:py-6 border border-white/10 w-full text-center">
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-white break-words">{currentQ.question}</h2>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 w-full">
@@ -363,18 +370,18 @@ export default function PlayerJoin() {
           <p className="text-white/60 text-xl mb-1">Posición final: #{myRank}</p>
           <p className="text-4xl font-black text-yellow-400 mb-6">{myScore} pts</p>
 
-          <div className="grid grid-cols-3 gap-3 mb-6">
-            <div className="bg-green-500/20 border border-green-500/30 rounded-2xl p-4">
-              <div className="text-3xl font-black text-green-400">{correctCount}</div>
-              <div className="text-white/60 text-xs font-bold mt-1">Correctas</div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6 w-full">
+            <div className="bg-green-500/20 border border-green-500/30 rounded-2xl p-2 sm:p-4">
+              <div className="text-2xl sm:text-3xl font-black text-green-400">{correctCount}</div>
+              <div className="text-white/60 text-[10px] sm:text-xs font-bold mt-1">Correctas</div>
             </div>
-            <div className="bg-red-500/20 border border-red-500/30 rounded-2xl p-4">
-              <div className="text-3xl font-black text-red-400">{incorrectCount}</div>
-              <div className="text-white/60 text-xs font-bold mt-1">Incorrectas</div>
+            <div className="bg-red-500/20 border border-red-500/30 rounded-2xl p-2 sm:p-4">
+              <div className="text-2xl sm:text-3xl font-black text-red-400">{incorrectCount}</div>
+              <div className="text-white/60 text-[10px] sm:text-xs font-bold mt-1">Incorrectas</div>
             </div>
-            <div className="bg-white/10 border border-white/20 rounded-2xl p-4">
-              <div className="text-3xl font-black text-white">{accuracy}%</div>
-              <div className="text-white/60 text-xs font-bold mt-1">Acierto</div>
+            <div className="bg-white/10 border border-white/20 rounded-2xl p-2 sm:p-4">
+              <div className="text-2xl sm:text-3xl font-black text-white">{accuracy}%</div>
+              <div className="text-white/60 text-[10px] sm:text-xs font-bold mt-1">Acierto</div>
             </div>
           </div>
 
@@ -386,10 +393,10 @@ export default function PlayerJoin() {
             <Podium players={sortedPlayers} />
           </div>
 
-          <div className="flex justify-center gap-4">
+          <div className="flex flex-col sm:flex-row justify-center gap-3 w-full">
             <Button
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold rounded-2xl px-6"
-              onClick={() => generatePlayerIndividualReport(session, nickname)}
+              onClick={() => generatePlayerIndividualReport(session, name)}
             >
               📥 Mi Reporte
             </Button>

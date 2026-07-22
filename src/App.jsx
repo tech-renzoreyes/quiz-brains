@@ -24,7 +24,7 @@ function App() {
         <ScrollToTop />
         <Routes>
           {/* Public Routes for Players */}
-          <Route path="/" element={<PlayerJoin />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
           
           {/* Auth Routes for Teachers */}
           <Route path="/login" element={<Login />} />
@@ -37,7 +37,7 @@ function App() {
           <Route path="/host/:sessionId" element={<ProtectedRoute><HostGame /></ProtectedRoute>} />
           
           {/* Legacy or Not Found */}
-          <Route path="/play" element={<Navigate to="/" replace />} />
+          <Route path="/play" element={<PlayerJoin />} />
           <Route path="*" element={<PageNotFound />} />
         </Routes>
       </Router>

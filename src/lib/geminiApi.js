@@ -1,9 +1,9 @@
 import { base44 } from "@/api/base44Client";
 
 export const GEMINI_MODELS = [
-  { value: "gemini-3.5-flash", label: "Gemini 3.5 Flash", maxTokens: 65536, recommended: true },
+  { value: "gemini-3.5-flash", label: "Gemini 3.5 Flash", maxTokens: 65536 },
   { value: "gemini-3.1-pro", label: "Gemini 3.1 Pro", maxTokens: 65536 },
-  { value: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash Lite", maxTokens: 65536 },
+  { value: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash Lite", maxTokens: 65536, recommended: true },
   { value: "gemini-3.0-flash", label: "Gemini 3 Flash", maxTokens: 65536 },
   { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro", maxTokens: 65536 },
   { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash", maxTokens: 65536 },

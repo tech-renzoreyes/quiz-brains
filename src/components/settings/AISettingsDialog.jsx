@@ -13,7 +13,7 @@ export default function AISettingsDialog({ open, onClose }) {
   const [saved, setSaved] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState("gemini-3.5-flash");
+  const [model, setModel] = useState("gemini-3.1-flash-lite");
   const [maxTokens, setMaxTokens] = useState("8192");
   const [error, setError] = useState("");
 
@@ -28,7 +28,7 @@ export default function AISettingsDialog({ open, onClose }) {
       if (settings) {
         setAiEnabled(settings.ai_enabled || false);
         setApiKey(settings.api_key || "");
-        setModel(settings.model || "gemini-3.5-flash");
+        setModel(settings.model || "gemini-3.1-flash-lite");
         setMaxTokens(String(settings.max_tokens || 8192));
       }
     } catch (e) {

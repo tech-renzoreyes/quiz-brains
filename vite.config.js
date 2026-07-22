@@ -2,17 +2,19 @@ import base44 from "@base44/vite-plugin"
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const backendPort = process.env.BACKEND_PORT || 3001;
+
 // https://vite.dev/config/
 export default defineConfig({
   server: {
     allowedHosts: true,
     proxy: {
       '/socket.io': {
-        target: 'http://localhost:3001',
+        target: `http://localhost:${backendPort}`,
         ws: true
       },
       '/api': {
-        target: 'http://localhost:3001'
+        target: `http://localhost:${backendPort}`
       }
     }
   },
