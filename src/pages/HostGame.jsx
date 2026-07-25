@@ -11,7 +11,7 @@ import Leaderboard from "@/components/game/Leaderboard";
 import Podium from "@/components/game/Podium";
 import StartCountdown from "@/components/game/StartCountdown";
 import { playSound, ANSWER_COLORS, MUSIC_TRACKS } from "@/lib/gameUtils";
-import { generateGameReport } from "@/lib/reportGenerator";
+import { generateGameReport } from "@/lib/reports";
 
 export default function HostGame() {
   const { sessionId } = useParams();

@@ -11,7 +11,7 @@ import PlayerTimer from "@/components/game/PlayerTimer";
 import Podium from "@/components/game/Podium";
 import StartCountdown from "@/components/game/StartCountdown";
 
-import { generatePlayerIndividualReport } from "@/lib/reportGenerator";
+import { generatePlayerIndividualReport } from "@/lib/reports";
 
 export default function PlayerJoin() {
   const [searchParams] = useSearchParams();

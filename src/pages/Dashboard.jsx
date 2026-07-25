@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, Play, Edit2, Trash2, FileText, Zap, LayoutGrid, Bot, User, Clock, Library, Download } from "lucide-react";
 import { motion } from "framer-motion";
-import { generateGameReport, generatePlayerIndividualReport } from "@/lib/reportGenerator";
+import { generateGameReport, generatePlayerIndividualReport } from "@/lib/reports";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";
 import ProfileDialog from "@/components/ProfileDialog";
 
