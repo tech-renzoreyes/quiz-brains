@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap, Bot } from "lucide-react";
 import QuestionEditor from "@/components/quiz/QuestionEditor";
 import ImportPanel from "@/components/quiz/ImportPanel";
-import { generateGamePin } from "@/lib/gameUtils";
+import { generateGamePin, MUSIC_TRACKS } from "@/lib/gameUtils";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";
 
 function createEmptyQuestion() {
@@ -42,6 +42,7 @@ export default function CreateQuiz() {
     show_leaderboard: true,
     sound_enabled: true,
     music_volume: 70,
+    background_music: 'none',
     manual_progression: true,
   });
   const [saving, setSaving] = useState(false);
@@ -49,10 +50,51 @@ export default function CreateQuiz() {
   const [loading, setLoading] = useState(!!id);
   const [activeTab, setActiveTab] = useState("questions");
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+  const [availableSubjects, setAvailableSubjects] = useState([]);
+  
+  const previewAudioRef = useRef(null);
+  const previewTimeoutRef = useRef(null);
+
+  const playMusicPreview = (musicId, vol) => {
+    if (musicId === 'none' || !musicId) {
+      if (previewAudioRef.current) previewAudioRef.current.pause();
+      return;
+    }
+    const track = MUSIC_TRACKS.find(t => t.id === musicId);
+    if (!track || !track.url) return;
+    
+    if (previewAudioRef.current) {
+      if (previewAudioRef.current.src !== track.url) {
+        previewAudioRef.current.src = track.url;
+      }
+      previewAudioRef.current.volume = vol / 100;
+      previewAudioRef.current.play().catch(e => console.log("Preview blocked", e));
+      
+      clearTimeout(previewTimeoutRef.current);
+      previewTimeoutRef.current = setTimeout(() => {
+        if (previewAudioRef.current) {
+          previewAudioRef.current.pause();
+        }
+      }, 4000); // play for 4 seconds
+    }
+  };
 
   useEffect(() => {
     if (id) loadQuiz();
   }, [id]);
+
+  useEffect(() => {
+    const loadSubjects = async () => {
+      try {
+        const quizzes = await base44.entities.Quiz.list();
+        const subjects = [...new Set(quizzes.map(q => q.subject).filter(Boolean))];
+        setAvailableSubjects(subjects);
+      } catch (e) {
+        console.error("Error loading subjects:", e);
+      }
+    };
+    loadSubjects();
+  }, []);
 
   useEffect(() => {
     if (searchParams.get("launch") === "true" && id && !loading) {
@@ -110,6 +152,18 @@ export default function CreateQuiz() {
     const savedId = await handleSave("published");
     if (!savedId) return;
     const pin = generateGamePin();
+    
+    let snapshotQuestions = [...questions];
+    if (settings.shuffle_questions) {
+      snapshotQuestions = snapshotQuestions.sort(() => Math.random() - 0.5);
+    }
+    if (settings.shuffle_options) {
+      snapshotQuestions = snapshotQuestions.map(q => ({
+        ...q,
+        options: [...q.options].sort(() => Math.random() - 0.5)
+      }));
+    }
+
     const session = await base44.entities.GameSession.create({
       quiz_id: savedId,
       game_pin: pin,
@@ -117,8 +171,9 @@ export default function CreateQuiz() {
       current_question_index: 0,
       players: [],
       quiz_snapshot_title: title,
-      quiz_snapshot_questions: questions,
+      quiz_snapshot_questions: snapshotQuestions,
       quiz_snapshot_settings: settings,
+      auto_advance: !settings.manual_progression,
     });
     navigate(`/host/${session.id}`);
   };
@@ -189,12 +244,20 @@ export default function CreateQuiz() {
             }}
           />
           <div className="flex gap-4 mt-2">
-            <Input
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="Temática / Curso (Ej: Historia)"
-              className="bg-transparent border-0 border-b border-white/20 text-white/80 placeholder:text-white/30 focus-visible:ring-0 focus-visible:border-white/50 p-0 rounded-none h-8 max-w-[200px]"
-            />
+            <div className="flex flex-col">
+              <Input
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                list="subjects-list"
+                placeholder="Temática / Curso (Ej: Historia)"
+                className="bg-transparent border-0 border-b border-white/20 text-white/80 placeholder:text-white/30 focus-visible:ring-0 focus-visible:border-white/50 p-0 rounded-none h-8 max-w-[200px]"
+              />
+              <datalist id="subjects-list">
+                {availableSubjects.map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+            </div>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -222,13 +285,34 @@ export default function CreateQuiz() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-white/70 text-sm">Volumen de música</label>
+                <label className="text-white/70 text-sm flex justify-between">
+                  <span>Volumen de música</span>
+                  <span>{settings.music_volume}%</span>
+                </label>
                 <input
                   type="range" min="0" max="100"
                   value={settings.music_volume}
-                  onChange={(e) => setSettings({ ...settings, music_volume: Number(e.target.value) })}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setSettings({ ...settings, music_volume: val });
+                    playMusicPreview(settings.background_music, val);
+                  }}
                   className="w-full accent-purple-500"
                 />
+              </div>
+              <div className="space-y-2">
+                <label className="text-white/70 text-sm">Música de fondo</label>
+                <Select value={settings.background_music || 'none'} onValueChange={(v) => {
+                  setSettings({ ...settings, background_music: v });
+                  playMusicPreview(v, settings.music_volume);
+                }}>
+                  <SelectTrigger className="bg-white/10 border-white/20 text-white"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {MUSIC_TRACKS.map((track) => (
+                      <SelectItem key={track.id} value={track.id}>{track.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               {[
                 { key: "manual_progression", label: "Manual (Tú controlas)" },
@@ -276,6 +360,7 @@ export default function CreateQuiz() {
       </main>
 
       <AISettingsDialog open={aiSettingsOpen} onClose={() => setAiSettingsOpen(false)} />
+      <audio ref={previewAudioRef} />
     </div>
   );
 }

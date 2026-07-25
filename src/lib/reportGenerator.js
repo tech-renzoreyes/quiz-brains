@@ -140,12 +140,12 @@ export async function generateGameReport(session) {
       if (playerAnswer) {
         const ansText = q.options[playerAnswer.answer_index]?.text || "(opción eliminada)";
         if (playerAnswer.is_correct) {
-          ansHtml = \`<span class="text-green">✓ Respuesta: \${ansText} (\${playerAnswer.time_taken?.toFixed(1) || 0}s)</span>\`;
+          ansHtml = `<span class="text-green">✓ Respuesta: ${ansText} (${playerAnswer.time_taken?.toFixed(1) || 0}s)</span>`;
         } else {
-          ansHtml = \`<span class="text-red">✗ Respuesta: \${ansText} (\${playerAnswer.time_taken?.toFixed(1) || 0}s)</span>\`;
+          ansHtml = `<span class="text-red">✗ Respuesta: ${ansText} (${playerAnswer.time_taken?.toFixed(1) || 0}s)</span>`;
         }
       } else {
-        ansHtml = \`<span class="text-gray">- Sin respuesta</span>\`;
+        ansHtml = `<span class="text-gray">- Sin respuesta</span>`;
       }
 
       return `
@@ -212,7 +212,7 @@ export async function generateGameReport(session) {
     </div>
   `;
 
-  await exportToPDF(htmlContent, \`reporte_\${session.game_pin}_\${Date.now()}.pdf\`);
+  await exportToPDF(htmlContent, `reporte_${session.game_pin}_${Date.now()}.pdf`);
 }
 
 export async function generatePlayerIndividualReport(session, playerName) {
@@ -262,5 +262,5 @@ export async function generatePlayerIndividualReport(session, playerName) {
     </div>
   `;
 
-  await exportToPDF(htmlContent, \`reporte_individual_\${playerName}_\${session.game_pin}.pdf\`);
+  await exportToPDF(htmlContent, `reporte_individual_${playerName}_${session.game_pin}.pdf`);
 }

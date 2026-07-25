@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
 import { Zap, Loader2, LogIn } from "lucide-react";
-import { AVATARS, generatePlayerId, calculatePoints, playSound } from "@/lib/gameUtils";
+import { AVATARS, generatePlayerId, calculatePoints, playSound, MUSIC_TRACKS } from "@/lib/gameUtils";
 import AnswerBlock from "@/components/game/AnswerBlock";
 import PlayerTimer from "@/components/game/PlayerTimer";
 import Podium from "@/components/game/Podium";
@@ -116,7 +116,15 @@ export default function PlayerJoin() {
     try {
       const currentSession = await base44.entities.GameSession.get(session.id);
       const existingPlayers = currentSession.players || [];
-      const newPlayer = { id: playerId, name: name.trim(), avatar, score: 0, streak: 0, answers: [] };
+      
+      const trimmedName = name.trim();
+      if (existingPlayers.some((p) => p.name.toLowerCase() === trimmedName.toLowerCase())) {
+        setError("Este nombre ya está en uso. Elige otro.");
+        setJoining(false);
+        return;
+      }
+      
+      const newPlayer = { id: playerId, name: trimmedName, avatar, score: 0, streak: 0, answers: [] };
       await base44.entities.GameSession.update(session.id, {
         players: [...existingPlayers, newPlayer],
       });
@@ -176,8 +184,24 @@ export default function PlayerJoin() {
     }
   };
 
-  // PIN Entry
-  if (step === "pin") {
+  const bgMusicId = session?.quiz_snapshot_settings?.background_music;
+  const track = MUSIC_TRACKS.find((t) => t.id === bgMusicId);
+  const shouldPlayMusic = track && track.url && session?.status !== "finished" && step !== "pin" && step !== "avatar";
+  const musicVol = (session?.quiz_snapshot_settings?.music_volume || 70) / 100;
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = musicVol;
+      if (shouldPlayMusic) {
+        audioRef.current.play().catch(e => console.log("Audio autoplay blocked", e));
+      }
+    }
+  }, [musicVol, shouldPlayMusic, track?.url]);
+
+  const renderContent = () => {
+    // PIN Entry
+    if (step === "pin") {
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center px-4">
         <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-center mb-8">
@@ -420,5 +444,13 @@ export default function PlayerJoin() {
     );
   }
 
-  return null;
+    return null;
+  };
+
+  return (
+    <>
+      {shouldPlayMusic && <audio ref={audioRef} src={track.url} autoPlay loop />}
+      {renderContent()}
+    </>
+  );
 }

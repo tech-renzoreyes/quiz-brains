@@ -10,7 +10,7 @@ import CountdownTimer from "@/components/game/CountdownTimer";
 import Leaderboard from "@/components/game/Leaderboard";
 import Podium from "@/components/game/Podium";
 import StartCountdown from "@/components/game/StartCountdown";
-import { playSound, ANSWER_COLORS } from "@/lib/gameUtils";
+import { playSound, ANSWER_COLORS, MUSIC_TRACKS } from "@/lib/gameUtils";
 import { generateGameReport } from "@/lib/reportGenerator";
 
 export default function HostGame() {
@@ -24,6 +24,7 @@ export default function HostGame() {
   const timerRef = useRef(null);
   const pollRef = useRef(null);
   const autoRef = useRef(null);
+  const audioRef = useRef(null);
 
   const loadSession = useCallback(async () => {
     try {
@@ -46,6 +47,19 @@ export default function HostGame() {
       clearTimeout(autoRef.current);
     };
   }, [loadSession]);
+
+  const bgMusicId = session?.quiz_snapshot_settings?.background_music;
+  const track = MUSIC_TRACKS.find(t => t.id === bgMusicId);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      const vol = (session?.quiz_snapshot_settings?.music_volume || 70) / 100;
+      audioRef.current.volume = soundEnabled ? vol : 0;
+      if (soundEnabled && track?.url) {
+        audioRef.current.play().catch(e => console.log("Audio play blocked", e));
+      }
+    }
+  }, [soundEnabled, session?.quiz_snapshot_settings?.music_volume, track?.url]);
 
   const updateSession = async (updates) => {
     const updated = await base44.entities.GameSession.update(sessionId, updates);
@@ -225,30 +239,33 @@ export default function HostGame() {
   const joinUrl = `${window.location.origin}/play?pin=${session.game_pin}`;
   const answeredCount = players.filter((p) => p.answers?.some((a) => a.question_index === currentIndex)).length;
 
-  // COUNTDOWN (initial start)
-  if (session.status === "countdown") {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center">
-        <StartCountdown startTime={session.question_start_time} soundEnabled={soundEnabled} onComplete={beginFirstQuestion} />
-      </div>
-    );
-  }
+  const shouldPlayMusic = track && track.url && session.status !== "finished";
 
-  // NEXT_COUNTDOWN (auto mode between questions)
-  if (session.status === "next_countdown") {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center">
-        <StartCountdown startTime={session.question_start_time} soundEnabled={soundEnabled} onComplete={beginNextQuestion} />
-        <p className="text-white/50 text-sm mt-4">Siguiente pregunta en...</p>
-      </div>
-    );
-  }
+  const renderContent = () => {
+    // COUNTDOWN (initial start)
+    if (session.status === "countdown") {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center">
+          <StartCountdown startTime={session.question_start_time} soundEnabled={soundEnabled} onComplete={beginFirstQuestion} />
+        </div>
+      );
+    }
 
-  // LOBBY
-  if (session.status === "lobby") {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
-        <header className="p-4 flex justify-between items-center">
+    // NEXT_COUNTDOWN (auto mode between questions)
+    if (session.status === "next_countdown") {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center">
+          <StartCountdown startTime={session.question_start_time} soundEnabled={soundEnabled} onComplete={beginNextQuestion} />
+          <p className="text-white/50 text-sm mt-4">Siguiente pregunta en...</p>
+        </div>
+      );
+    }
+
+    // LOBBY
+    if (session.status === "lobby") {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
+          <header className="p-4 flex justify-between items-center">
           <Button variant="ghost" className="text-white/70 hover:text-white" onClick={() => navigate("/")}>
             <Home className="w-5 h-5" />
           </Button>
@@ -325,11 +342,11 @@ export default function HostGame() {
     );
   }
 
-  // QUESTION
-  if (session.status === "question" && currentQuestion) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
-        <header className="p-4 flex justify-between items-center">
+    // QUESTION
+    if (session.status === "question" && currentQuestion) {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
+          <header className="p-4 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <span className="text-white/60 text-sm font-bold">{currentIndex + 1}/{totalQuestions}</span>
             <div className="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full">
@@ -372,11 +389,11 @@ export default function HostGame() {
     );
   }
 
-  // RESULTS
-  if (session.status === "results" && currentQuestion) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
-        <header className="p-4 flex justify-between items-center">
+    // RESULTS
+    if (session.status === "results" && currentQuestion) {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
+          <header className="p-4 flex justify-between items-center">
           <span className="text-white/60 text-sm font-bold">Resultados - Pregunta {currentIndex + 1}</span>
           {session.auto_advance && <span className="text-white/40 text-xs animate-pulse">Auto: avanzando en 5s...</span>}
           <div />
@@ -423,11 +440,11 @@ export default function HostGame() {
     );
   }
 
-  // LEADERBOARD
-  if (session.status === "leaderboard") {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
-        <header className="p-4 text-center">
+    // LEADERBOARD
+    if (session.status === "leaderboard") {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
+          <header className="p-4 text-center">
           <h2 className="text-white/60 text-sm font-bold">Clasificación</h2>
           {session.auto_advance && <span className="text-white/40 text-xs animate-pulse block mt-1">Avanzando en 5s...</span>}
         </header>
@@ -450,30 +467,38 @@ export default function HostGame() {
     );
   }
 
-  // FINISHED
-  if (session.status === "finished") {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
-        <div className="flex-1 flex flex-col items-center justify-center px-4 gap-6">
-          <motion.h1 initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-4xl md:text-5xl font-black text-white text-center">
-            🎉 ¡Juego Terminado!
-          </motion.h1>
-          <Podium players={players} />
-          <div className="flex flex-col sm:flex-row flex-wrap gap-3 mt-8 justify-center w-full">
-            <Button className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" onClick={() => navigate("/")}>
-              <Home className="w-4 h-4 mr-2" /> Inicio
-            </Button>
-            <Button className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" onClick={() => generateGameReport(session)}>
-              <Download className="w-4 h-4 mr-2" /> Descargar Reporte PDF
-            </Button>
-            <Button className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl px-6" onClick={() => navigate(`/host/${sessionId}`)}>
-              <Play className="w-4 h-4 mr-2" /> Jugar de nuevo
-            </Button>
+    // FINISHED
+    if (session.status === "finished") {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
+          <div className="flex-1 flex flex-col items-center justify-center px-4 gap-6">
+            <motion.h1 initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-4xl md:text-5xl font-black text-white text-center">
+              🎉 ¡Juego Terminado!
+            </motion.h1>
+            <Podium players={players} />
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 mt-8 justify-center w-full">
+              <Button className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" onClick={() => navigate("/")}>
+                <Home className="w-4 h-4 mr-2" /> Inicio
+              </Button>
+              <Button className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" onClick={() => generateGameReport(session)}>
+                <Download className="w-4 h-4 mr-2" /> Descargar Reporte PDF
+              </Button>
+              <Button className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl px-6" onClick={() => navigate(`/host/${sessionId}`)}>
+                <Play className="w-4 h-4 mr-2" /> Jugar de nuevo
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
-    );
-  }
+      );
+    }
+    
+    return null;
+  };
 
-  return null;
+  return (
+    <>
+      {shouldPlayMusic && <audio ref={audioRef} src={track.url} autoPlay loop />}
+      {renderContent()}
+    </>
+  );
 }

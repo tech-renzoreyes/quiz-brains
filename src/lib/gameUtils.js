@@ -11,6 +11,17 @@ export const ANSWER_COLORS = [
   { bg: "bg-green-500", hover: "hover:bg-green-600", hex: "#22c55e", icon: "square" }
 ];
 
+export const MUSIC_TRACKS = [
+  { id: 'none', label: 'Sin música (Silencio)', url: '' },
+  { id: 'monkeys', label: 'Monkeys Spinning (Divertido)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+  { id: 'fluffing', label: 'Fluffing a Duck (Cómico)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
+  { id: 'sneaky', label: 'Sneaky Snitch (Misterio)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
+  { id: 'scheming', label: 'Scheming Weasel (Intriga)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' },
+  { id: 'troll', label: 'Happy Troll (Rápido)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3' },
+  { id: 'entertainer', label: 'The Entertainer (Clásico)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3' },
+  { id: 'tetris', label: 'Korobeiniki (Estilo Arcade)', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3' },
+];
+
 export function generateGamePin() {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }

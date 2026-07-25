@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Play, Edit2, Trash2, FileText, Zap, LayoutGrid, Bot, User, Clock, Library } from "lucide-react";
+import { Plus, Play, Edit2, Trash2, FileText, Zap, LayoutGrid, Bot, User, Clock, Library, Download } from "lucide-react";
 import { motion } from "framer-motion";
+import { generateGameReport, generatePlayerIndividualReport } from "@/lib/reportGenerator";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";
 import ProfileDialog from "@/components/ProfileDialog";
 
@@ -220,15 +221,45 @@ export default function Dashboard() {
             ) : (
               <div className="space-y-4">
                 {history.map(session => (
-                  <div key={session.id} className="bg-black/20 rounded-xl p-4 flex items-center justify-between border border-white/5">
-                    <div>
-                      <p className="text-white font-bold">PIN: {session.game_pin}</p>
-                      <p className="text-white/50 text-sm">{formatDate(session.created_at)}</p>
+                  <div key={session.id} className="bg-black/20 rounded-xl p-4 flex flex-col border border-white/5">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <p className="text-white font-bold">PIN: {session.game_pin} - {session.quiz_snapshot_title || "Quiz"}</p>
+                        <p className="text-white/50 text-sm">{formatDate(session.created_at)}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-white/80">{session.players?.length || 0} Jugadores</p>
+                        <span className="text-xs text-blue-400 bg-blue-500/10 px-2 py-1 rounded-full">{session.status}</span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-white/80">{session.players?.length || 0} Jugadores</p>
-                      <span className="text-xs text-blue-400 bg-blue-500/10 px-2 py-1 rounded-full">{session.status}</span>
-                    </div>
+                    {session.status === 'finished' && (
+                      <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+                        <Button
+                          onClick={() => generateGameReport(session)}
+                          className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl w-full sm:w-auto"
+                        >
+                          <Download className="w-4 h-4 mr-2" /> Reporte General de la Clase
+                        </Button>
+                        {session.players?.length > 0 && (
+                          <div>
+                            <p className="text-white/50 text-xs font-bold uppercase mb-2">Reportes Individuales:</p>
+                            <div className="flex flex-wrap gap-2">
+                              {session.players.map((p) => (
+                                <Button
+                                  key={p.id}
+                                  variant="outline"
+                                  size="sm"
+                                  className="border-white/20 text-white hover:bg-white/10 rounded-xl"
+                                  onClick={() => generatePlayerIndividualReport(session, p.name)}
+                                >
+                                  <Download className="w-3 h-3 mr-1" /> {p.name}
+                                </Button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
