@@ -1,77 +1,57 @@
-# Base44 Project
+# Quiz Brains 🧠
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+**Quiz Brains** es una plataforma interactiva de evaluación y trivia potenciada por Inteligencia Artificial. Ha sido diseñada para ofrecer una experiencia en tiempo real, permitiendo a los profesores/host crear partidas, compartir acceso vía código QR/PIN y obtener métricas inmediatas del rendimiento de los jugadores.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+## ✨ Características Principales
 
-## Prerequisites
+*   **Generación con IA**: Creación rápida y automática de preguntas y respuestas utilizando Inteligencia Artificial.
+*   **Multijugador en Tiempo Real**: Juega en red local (localhost) o exponse públicamente a través de túneles (como Cloudflare) de manera fluida.
+*   **Reportes PDF Profesionales**: Sistema de renderizado nativo integrado (Puppeteer/Chromium headless) que genera reportes de clase y reportes individuales detallados, súper ligeros y estructurados, para descargar con un solo clic.
+*   **Diseño Premium**: Interfaz moderna, animada e intuitiva construida con Tailwind CSS y Framer Motion.
+*   **Música y Sonido**: Feedback auditivo y pistas de fondo para una experiencia inmersiva tipo *game show*.
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
+## 🚀 Tecnologías
 
-See the [Base44 CLI docs](https://docs.base44.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
+*   **Frontend**: React, Vite, Tailwind CSS, Framer Motion, Lucide React.
+*   **Backend**: Node.js, Express, Puppeteer (para renderizado de PDF en servidor).
+*   **Datos**: API Local (Express con persistencia rápida).
 
-## Run Locally
+## 🛠️ Requisitos Previos
 
-Run the full local development environment from the project root:
+Asegúrate de tener instalado en tu sistema:
+*   [Node.js](https://nodejs.org/) (versión 18 o superior recomendada).
 
-```bash
-base44 dev
-```
+## 🏃‍♂️ Instalación y Ejecución
 
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
+Sigue estos pasos para levantar el proyecto localmente:
 
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
+1. **Clonar el repositorio:**
+   ```bash
+   git clone https://github.com/tech-renzoreyes/quiz-brains.git
+   cd quiz-brains
+   ```
 
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
-```
+2. **Instalar dependencias:**
+   ```bash
+   npm install
+   ```
+   *(Puppeteer se encargará de descargar la versión de Chromium necesaria para la generación de reportes).*
 
-In a Base44 project this lives in `base44/config.jsonc`.
+3. **Iniciar el Servidor Backend:**
+   Abre una terminal nueva y ejecuta:
+   ```bash
+   npm run server
+   ```
+   *El servidor se iniciará por defecto en el puerto 3001 (o el configurado).*
 
-## Run Only The Frontend
+4. **Iniciar el Entorno de Desarrollo (Frontend):**
+   En otra ventana de la terminal, en la raíz del proyecto, ejecuta:
+   ```bash
+   npm run dev
+   ```
 
-If you only want to work on the frontend against the hosted Base44 backend, run:
+5. **¡Listo!** Abre tu navegador en la ruta local que indique Vite (por ejemplo: `http://localhost:5173`).
 
-```bash
-npm run dev
-```
+---
 
-Open the local URL printed by Vite.
-
-## Use The Hosted Backend
-
-For frontend-only development, create or update `.env.local` in the project root:
-
-```bash
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=https://your-app.base44.app
-```
-
-`VITE_BASE44_APP_ID` identifies the Base44 app.
-
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
-
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
-
-## Publish Your Changes
-
-After pushing your changes to git, open the Base44 dashboard and publish the app:
-
-```bash
-base44 dashboard open
-```
-
-## Docs & Support
-
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
-
-Base44 CLI command reference: [https://docs.base44.com/developers/references/cli/commands/introduction](https://docs.base44.com/developers/references/cli/commands/introduction)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+**Creado y rediseñado por Renzo Reyes.**
