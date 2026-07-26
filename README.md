@@ -37,20 +37,13 @@ Sigue estos pasos para levantar el proyecto localmente:
    ```
    *(Puppeteer se encargará de descargar la versión de Chromium necesaria para la generación de reportes).*
 
-3. **Iniciar el Servidor Backend:**
-   Abre una terminal nueva y ejecuta:
-   ```bash
-   npm run server
-   ```
-   *El servidor se iniciará por defecto en el puerto 3001 (o el configurado).*
-
-4. **Iniciar el Entorno de Desarrollo (Frontend):**
-   En otra ventana de la terminal, en la raíz del proyecto, ejecuta:
+3. **Iniciar todo el sistema:**
+   Solo necesitas ejecutar un comando. Este levantará el backend, el frontend (Vite) y generará el túnel de Cloudflare automáticamente:
    ```bash
    npm run dev
    ```
 
-5. **¡Listo!** Abre tu navegador en la ruta local que indique Vite (por ejemplo: `http://localhost:5173`).
+4. **¡Listo!** Revisa tu terminal. Verás un mensaje con un enlace verde (`https://...trycloudflare.com`) generado por el túnel para que puedas compartirlo públicamente, además de la ruta en localhost.
 
 ---
 
