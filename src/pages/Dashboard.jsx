@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Play, Edit2, Trash2, FileText, Zap, LayoutGrid, Bot, User, Clock, Library, Download } from "lucide-react";
+import { Plus, Play, Edit2, Trash2, FileText, Zap, LayoutGrid, Bot, User, Clock, Library, Download, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { generateGameReport, generatePlayerIndividualReport } from "@/lib/reports";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";
@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("library"); // 'library' or 'history'
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(null);
   const navigate = useNavigate();
   
   const user = JSON.parse(localStorage.getItem('user'));
@@ -235,10 +236,15 @@ export default function Dashboard() {
                     {session.status === 'finished' && (
                       <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
                         <Button
-                          onClick={() => generateGameReport(session)}
+                          disabled={downloadingPdf === `general-${session.game_pin}`}
+                          onClick={async () => {
+                            setDownloadingPdf(`general-${session.game_pin}`);
+                            try { await generateGameReport(session); } finally { setDownloadingPdf(null); }
+                          }}
                           className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl w-full sm:w-auto"
                         >
-                          <Download className="w-4 h-4 mr-2" /> Reporte General de la Clase
+                          {downloadingPdf === `general-${session.game_pin}` ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                          {downloadingPdf === `general-${session.game_pin}` ? 'Generando...' : 'Reporte General de la Clase'}
                         </Button>
                         {session.players?.length > 0 && (
                           <div>
@@ -249,10 +255,15 @@ export default function Dashboard() {
                                   key={p.id}
                                   variant="outline"
                                   size="sm"
+                                  disabled={downloadingPdf === `ind-${p.name}`}
                                   className="border-white/20 text-white hover:bg-white/10 rounded-xl"
-                                  onClick={() => generatePlayerIndividualReport(session, p.name)}
+                                  onClick={async () => {
+                                    setDownloadingPdf(`ind-${p.name}`);
+                                    try { await generatePlayerIndividualReport(session, p.name); } finally { setDownloadingPdf(null); }
+                                  }}
                                 >
-                                  <Download className="w-3 h-3 mr-1" /> {p.name}
+                                  {downloadingPdf === `ind-${p.name}` ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Download className="w-3 h-3 mr-1" />}
+                                  {downloadingPdf === `ind-${p.name}` ? 'Generando...' : p.name}
                                 </Button>
                               ))}
                             </div>

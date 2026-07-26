@@ -23,6 +23,7 @@ export default function PlayerJoin() {
   const [playerId] = useState(generatePlayerId);
   const [error, setError] = useState("");
   const [joining, setJoining] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [lastResult, setLastResult] = useState(null);
   const [myScore, setMyScore] = useState(0);
@@ -419,10 +420,15 @@ export default function PlayerJoin() {
 
           <div className="flex flex-col sm:flex-row justify-center gap-3 w-full">
             <Button
+              disabled={downloadingPdf}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold rounded-2xl px-6"
-              onClick={() => generatePlayerIndividualReport(session, name)}
+              onClick={async () => {
+                setDownloadingPdf(true);
+                try { await generatePlayerIndividualReport(session, name); } finally { setDownloadingPdf(false); }
+              }}
             >
-              📥 Mi Reporte
+              {downloadingPdf ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : "📥 "}
+              {downloadingPdf ? 'Generando...' : 'Mi Reporte'}
             </Button>
             <Button
               className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold rounded-2xl px-8"

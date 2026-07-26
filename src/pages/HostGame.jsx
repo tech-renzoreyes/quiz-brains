@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
-import { Play, Users, SkipForward, Home, Volume2, VolumeX, Copy, Check, Download, Zap } from "lucide-react";
+import { Play, Users, SkipForward, Home, Volume2, VolumeX, Copy, Check, Download, Zap, Loader2 } from "lucide-react";
 import QRDisplay from "@/components/game/QRDisplay";
 import AnswerBlock from "@/components/game/AnswerBlock";
 import CountdownTimer from "@/components/game/CountdownTimer";
@@ -21,6 +21,7 @@ export default function HostGame() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const timerRef = useRef(null);
   const pollRef = useRef(null);
   const autoRef = useRef(null);
@@ -480,8 +481,16 @@ export default function HostGame() {
               <Button className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" onClick={() => navigate("/")}>
                 <Home className="w-4 h-4 mr-2" /> Inicio
               </Button>
-              <Button className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" onClick={() => generateGameReport(session)}>
-                <Download className="w-4 h-4 mr-2" /> Descargar Reporte PDF
+              <Button 
+                disabled={downloadingPdf}
+                className="bg-white/10 text-white hover:bg-white/20 rounded-xl px-6" 
+                onClick={async () => {
+                  setDownloadingPdf(true);
+                  try { await generateGameReport(session); } finally { setDownloadingPdf(false); }
+                }}
+              >
+                {downloadingPdf ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                {downloadingPdf ? 'Generando...' : 'Descargar Reporte PDF'}
               </Button>
               <Button className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl px-6" onClick={() => navigate(`/host/${sessionId}`)}>
                 <Play className="w-4 h-4 mr-2" /> Jugar de nuevo
