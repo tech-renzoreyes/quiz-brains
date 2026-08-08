@@ -16,9 +16,18 @@ export default function Dashboard() {
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(null);
+  const [expandedPlayers, setExpandedPlayers] = useState({});
   const navigate = useNavigate();
   
   const user = JSON.parse(localStorage.getItem('user'));
+
+  const togglePlayerDetails = (sessionId, playerId) => {
+    const key = `${sessionId}-${playerId}`;
+    setExpandedPlayers((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
 
   useEffect(() => {
     loadData();
@@ -234,7 +243,7 @@ export default function Dashboard() {
                       </div>
                     </div>
                     {session.status === 'finished' && (
-                      <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+                      <div className="pt-4 border-t border-white/10 flex flex-col gap-4">
                         <Button
                           disabled={downloadingPdf === `general-${session.game_pin}`}
                           onClick={async () => {
@@ -246,26 +255,103 @@ export default function Dashboard() {
                           {downloadingPdf === `general-${session.game_pin}` ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
                           {downloadingPdf === `general-${session.game_pin}` ? 'Generando...' : 'Reporte General de la Clase'}
                         </Button>
+
                         {session.players?.length > 0 && (
-                          <div>
-                            <p className="text-white/50 text-xs font-bold uppercase mb-2">Reportes Individuales:</p>
-                            <div className="flex flex-wrap gap-2">
-                              {session.players.map((p) => (
-                                <Button
-                                  key={p.id}
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={downloadingPdf === `ind-${p.name}`}
-                                  className="border-white/20 text-white hover:bg-white/10 rounded-xl"
-                                  onClick={async () => {
-                                    setDownloadingPdf(`ind-${p.name}`);
-                                    try { await generatePlayerIndividualReport(session, p.name); } finally { setDownloadingPdf(null); }
-                                  }}
-                                >
-                                  {downloadingPdf === `ind-${p.name}` ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Download className="w-3 h-3 mr-1" />}
-                                  {downloadingPdf === `ind-${p.name}` ? 'Generando...' : p.name}
-                                </Button>
-                              ))}
+                          <div className="mt-2 space-y-3">
+                            <p className="text-white/60 text-xs font-bold uppercase tracking-wider">Resultados de Jugadores:</p>
+                            <div className="space-y-2">
+                              {session.players.map((p) => {
+                                const totalQ = session.quiz_snapshot_questions?.length || 0;
+                                const answers = p.answers || [];
+                                const correct = answers.filter((a) => a.is_correct).length;
+                                const pct = totalQ > 0 ? Math.round((correct / totalQ) * 100) : 0;
+                                const validTimes = answers.map(a => a.time_taken).filter(t => typeof t === 'number');
+                                const avgTime = validTimes.length > 0 ? (validTimes.reduce((sum, t) => sum + t, 0) / validTimes.length).toFixed(1) + "s" : '-';
+                                const isExpanded = !!expandedPlayers[`${session.id}-${p.id}`];
+
+                                return (
+                                  <div key={p.id} className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-xl">{p.avatar || '👤'}</span>
+                                        <div>
+                                          <span className="text-white font-bold text-sm block">{p.name}</span>
+                                          <span className="text-white/40 text-xs">{p.score || 0} pts</span>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-4 text-xs">
+                                        <div>
+                                          <span className="text-white/40 block">Acierto</span>
+                                          <span className="text-white font-semibold">{pct}% ({correct}/{totalQ})</span>
+                                        </div>
+                                        <div>
+                                          <span className="text-white/40 block">Tiempo Prom.</span>
+                                          <span className="text-white font-semibold">{avgTime}</span>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex gap-2">
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 rounded-lg text-xs h-8"
+                                          onClick={() => togglePlayerDetails(session.id, p.id)}
+                                        >
+                                          {isExpanded ? "Ocultar preguntas" : "Ver preguntas"}
+                                        </Button>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          disabled={downloadingPdf === `ind-${p.name}`}
+                                          className="border-white/20 text-white hover:bg-white/10 rounded-lg text-xs h-8"
+                                          onClick={async () => {
+                                            setDownloadingPdf(`ind-${p.name}`);
+                                            try { await generatePlayerIndividualReport(session, p.name); } finally { setDownloadingPdf(null); }
+                                          }}
+                                        >
+                                          {downloadingPdf === `ind-${p.name}` ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Download className="w-3 h-3 mr-1" />}
+                                          Reporte
+                                        </Button>
+                                      </div>
+                                    </div>
+
+                                    {/* Collapsible Questions Detail */}
+                                    {isExpanded && (
+                                      <div className="pt-3 border-t border-white/5 space-y-2">
+                                        {session.quiz_snapshot_questions?.map((q, qi) => {
+                                          const playerAnswer = answers.find((a) => a.question_index === qi);
+                                          const correctOptIdx = q.options.findIndex(o => o.is_correct);
+                                          const correctText = q.options[correctOptIdx]?.text || "-";
+
+                                          let resultText = "";
+                                          let resultClass = "";
+                                          if (playerAnswer) {
+                                            const ansText = q.options[playerAnswer.answer_index]?.text || "(opción eliminada)";
+                                            if (playerAnswer.is_correct) {
+                                              resultText = `✓ Correcto: ${ansText} (${playerAnswer.time_taken?.toFixed(1) || 0}s)`;
+                                              resultClass = "text-green-400 bg-green-500/10 border border-green-500/20";
+                                            } else {
+                                              resultText = `✗ Incorrecto: Elegiste "${ansText}" (Correcta: "${correctText}") (${playerAnswer.time_taken?.toFixed(1) || 0}s)`;
+                                              resultClass = "text-red-400 bg-red-500/10 border border-red-500/20";
+                                            }
+                                          } else {
+                                            resultText = `- Sin responder (Correcta: "${correctText}")`;
+                                            resultClass = "text-white/40 bg-white/5 border border-white/5";
+                                          }
+
+                                          return (
+                                            <div key={qi} className={`rounded-lg p-2.5 text-xs space-y-1 ${resultClass}`}>
+                                              <p className="font-semibold text-white">Pregunta {qi + 1}: {q.question}</p>
+                                              <p className="font-medium opacity-90">{resultText}</p>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                         )}

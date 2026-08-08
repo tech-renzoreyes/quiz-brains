@@ -139,7 +139,7 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
           time_limit: defaultTimeLimit,
           points: 1000,
         }));
-        onQuestionsGenerated(newQuestions, result.quiz_title);
+        onQuestionsGenerated(newQuestions, result.quiz_title, difficulty);
         setDocuments([]);
       } else {
         setError("No se pudieron generar las preguntas.");

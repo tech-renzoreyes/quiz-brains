@@ -136,12 +136,15 @@ export default function CreateQuiz() {
     }
   };
 
-  const handleQuestionsGenerated = (newQuestions, detectedTitle) => {
+  const handleQuestionsGenerated = (newQuestions, detectedTitle, genDifficulty) => {
     setQuestions((prev) => {
       const existing = prev.filter((q) => q.question.trim() !== "");
       return [...existing, ...newQuestions];
     });
     if (!title && detectedTitle) setTitle(detectedTitle);
+    if (genDifficulty) {
+      setSettings(prev => ({ ...prev, ai_difficulty: genDifficulty }));
+    }
   };
 
   const handleTitleDetected = (detectedTitle) => {
@@ -311,6 +314,19 @@ export default function CreateQuiz() {
                     {MUSIC_TRACKS.map((track) => (
                       <SelectItem key={track.id} value={track.id}>{track.label}</SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-white/70 text-sm">Nivel de dificultad (IA)</label>
+                <Select value={settings.ai_difficulty || 'medio'} onValueChange={(v) => {
+                  setSettings({ ...settings, ai_difficulty: v });
+                }}>
+                  <SelectTrigger className="bg-white/10 border-white/20 text-white"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="facil">Fácil</SelectItem>
+                    <SelectItem value="medio">Medio (Por defecto)</SelectItem>
+                    <SelectItem value="dificil">Difícil</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

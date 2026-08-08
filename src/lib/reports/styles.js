@@ -54,8 +54,8 @@ export const sharedStyles = `
   .player-header { background: #f8fafc; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; }
   .player-header h3 { margin: 0; font-size: 16px; }
   .player-header span { font-weight: bold; color: #4f46e5; background: #e0e7ff; padding: 3px 10px; border-radius: 20px; font-size: 13px; }
-  .player-questions { padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .question-card { background: #ffffff; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; }
+  .player-questions { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .question-card { background: #ffffff; border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; page-break-inside: avoid; }
   .q-title { margin: 0 0 6px 0; font-weight: bold; font-size: 13px; }
   .q-correct { margin: 0 0 3px 0; font-size: 12px; color: #16a34a; }
   .q-player { margin: 0; font-size: 12px; }
