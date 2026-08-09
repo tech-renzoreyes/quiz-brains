@@ -5,42 +5,7 @@
  */
 
 import { exportToPDF } from './pdfExporter';
-import { formatPeruDate } from './utils';
-
-function renderQuestionOptionsHtml(q, playerAnswer) {
-  return q.options.map((opt, oi) => {
-    const isCorrectOpt = opt.is_correct;
-    const isPlayerSelected = playerAnswer && playerAnswer.answer_index === oi;
-    
-    let style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #e2e8f0; background: #ffffff; color: #475569;";
-    let icon = "⚪";
-    let badge = "";
-
-    if (isCorrectOpt && isPlayerSelected) {
-      style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #86efac; background: #f0fdf4; color: #166534; font-weight: bold;";
-      icon = "✅";
-      badge = '<span style="font-size: 10px; background: #22c55e; color: white; padding: 1px 6px; border-radius: 10px;">Correcta y Elegida</span>';
-    } else if (isCorrectOpt) {
-      style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #86efac; background: #f0fdf4; color: #166534;";
-      icon = "🟢";
-      badge = '<span style="font-size: 10px; background: #e8f5e9; color: #2e7d32; border: 1px solid #86efac; padding: 1px 6px; border-radius: 10px;">Correcta</span>';
-    } else if (isPlayerSelected) {
-      style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; font-weight: bold;";
-      icon = "❌";
-      badge = '<span style="font-size: 10px; background: #ef4444; color: white; padding: 1px 6px; border-radius: 10px;">Elegida</span>';
-    }
-
-    return `
-      <div style="${style}">
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span>${icon}</span>
-          <span>${opt.text}</span>
-        </div>
-        ${badge}
-      </div>
-    `;
-  }).join('');
-}
+import { formatPeruDate, getDifficultyLabel, getPlayerStats, renderQuestionOptionsHtml } from './utils';
 
 /**
  * Generate and download an individual PDF report for a specific player.
@@ -59,21 +24,14 @@ export async function generatePlayerIndividualReport(session, playerName) {
   const questions = session.quiz_snapshot_questions || [];
   const totalQuestions = questions.length;
 
-  const myAnswers = playerState.answers || [];
-  const correct = myAnswers.filter(a => a.is_correct).length;
-  const wrong = myAnswers.length - correct;
-  const unanswered = totalQuestions - myAnswers.length;
+  const { correct, wrong, unanswered } = getPlayerStats(playerState, totalQuestions);
+  const difficultyLabel = getDifficultyLabel(session);
 
-  const difficultyMap = {
-    facil: "Fácil",
-    medio: "Medio",
-    dificil: "Difícil"
-  };
-  const rawDifficulty = session.quiz_snapshot_settings?.ai_difficulty || "medio";
-  const difficultyLabel = difficultyMap[rawDifficulty] || "Medio";
+  const evalDate = session.created_at || session.updated_date || session.updated_at;
+  const formattedDate = evalDate ? formatPeruDate(evalDate) : "Fecha no disponible";
 
   const detailsHtml = questions.map((q, qi) => {
-    const playerAnswer = myAnswers.find((a) => a.question_index === qi);
+    const playerAnswer = playerState.answers?.find((a) => a.question_index === qi);
     const optionsHtml = renderQuestionOptionsHtml(q, playerAnswer);
 
     let statusHtml = '';
@@ -97,9 +55,6 @@ export async function generatePlayerIndividualReport(session, playerName) {
       </div>
     `;
   }).join('');
-
-  const evalDate = session.created_at || session.updated_date || session.updated_at;
-  const formattedDate = evalDate ? formatPeruDate(evalDate) : "Fecha no disponible";
 
   const htmlContent = `
     <div class="ind-header">

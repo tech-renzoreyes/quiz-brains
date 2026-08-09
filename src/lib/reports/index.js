@@ -23,4 +23,4 @@ export { generatePlayerIndividualReport } from './playerReport';
 // Core utilities (for building custom reports)
 export { exportToPDF, buildFullHtml } from './pdfExporter';
 export { sharedStyles } from './styles';
-export { formatPeruDate } from './utils';
+export { formatPeruDate, getDifficultyLabel, getPlayerStats, renderQuestionOptionsHtml } from './utils';

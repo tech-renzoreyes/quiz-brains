@@ -5,42 +5,7 @@
  */
 
 import { exportToPDF } from './pdfExporter';
-import { formatPeruDate } from './utils';
-
-function renderQuestionOptionsHtml(q, playerAnswer) {
-  return q.options.map((opt, oi) => {
-    const isCorrectOpt = opt.is_correct;
-    const isPlayerSelected = playerAnswer && playerAnswer.answer_index === oi;
-    
-    let style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #e2e8f0; background: #ffffff; color: #475569;";
-    let icon = "⚪";
-    let badge = "";
-
-    if (isCorrectOpt && isPlayerSelected) {
-      style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #86efac; background: #f0fdf4; color: #166534; font-weight: bold;";
-      icon = "✅";
-      badge = '<span style="font-size: 10px; background: #22c55e; color: white; padding: 1px 6px; border-radius: 10px;">Correcta y Elegida</span>';
-    } else if (isCorrectOpt) {
-      style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #86efac; background: #f0fdf4; color: #166534;";
-      icon = "🟢";
-      badge = '<span style="font-size: 10px; background: #e8f5e9; color: #2e7d32; border: 1px solid #86efac; padding: 1px 6px; border-radius: 10px;">Correcta</span>';
-    } else if (isPlayerSelected) {
-      style = "padding: 6px 10px; margin: 4px 0; border-radius: 4px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; font-weight: bold;";
-      icon = "❌";
-      badge = '<span style="font-size: 10px; background: #ef4444; color: white; padding: 1px 6px; border-radius: 10px;">Elegida</span>';
-    }
-
-    return `
-      <div style="${style}">
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <span>${icon}</span>
-          <span>${opt.text}</span>
-        </div>
-        ${badge}
-      </div>
-    `;
-  }).join('');
-}
+import { formatPeruDate, getDifficultyLabel, getPlayerStats, renderQuestionOptionsHtml } from './utils';
 
 /**
  * Generate and download a PDF report for the entire game session.
@@ -50,13 +15,7 @@ export async function generateGameReport(session) {
   const questions = session.quiz_snapshot_questions || [];
   const players = session.players || [];
 
-  const difficultyMap = {
-    facil: "Fácil",
-    medio: "Medio",
-    dificil: "Difícil"
-  };
-  const rawDifficulty = session.quiz_snapshot_settings?.ai_difficulty || "medio";
-  const difficultyLabel = difficultyMap[rawDifficulty] || "Medio";
+  const difficultyLabel = getDifficultyLabel(session);
 
   const evalDate = session.created_at || session.updated_date || session.updated_at;
   const formattedDate = evalDate ? formatPeruDate(evalDate) : "Fecha no disponible";
@@ -66,40 +25,18 @@ export async function generateGameReport(session) {
   const globalAvgTime = allTimes.length > 0 ? (allTimes.reduce((sum, t) => sum + t, 0) / allTimes.length).toFixed(1) + "s" : 'N/A';
 
   const playerRows = players.map((p) => {
-    const answers = p.answers || [];
-    const correct = answers.filter((a) => a.is_correct).length;
-    const incorrect = answers.filter((a) => !a.is_correct).length;
-    const unanswered = questions.length - answers.length;
-    const accuracy = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
-
-    // Average response time for this player
-    const validTimes = answers.map(a => a.time_taken).filter(t => typeof t === 'number');
-    const avgTime = validTimes.length > 0 ? (validTimes.reduce((sum, t) => sum + t, 0) / validTimes.length).toFixed(1) + "s" : '-';
+    const { correct, wrong, unanswered, accuracy, avgTime } = getPlayerStats(p, questions.length);
 
     return `
       <tr>
         <td>${p.avatar || '👤'} ${p.name || 'Anónimo'}</td>
         <td class="text-green">${correct}</td>
-        <td class="text-red">${incorrect}</td>
+        <td class="text-red">${wrong}</td>
         <td class="text-gray">${unanswered}</td>
         <td>${accuracy}%</td>
         <td>${avgTime}</td>
         <td class="font-bold">${p.score || 0}</td>
       </tr>
-    `;
-  }).join('');
-
-  // Calculate average response time per question
-  const questionTimesHtml = questions.map((q, qi) => {
-    const playerTimes = players
-      .map(p => p.answers?.find(a => a.question_index === qi)?.time_taken)
-      .filter(t => typeof t === 'number');
-    const avgQTime = playerTimes.length > 0 ? (playerTimes.reduce((sum, t) => sum + t, 0) / playerTimes.length).toFixed(1) + "s" : 'Sin respuestas';
-    return `
-      <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 6px; font-size: 13px; margin-bottom: 8px;">
-        <strong>Pregunta ${qi + 1}:</strong> ${q.question}<br/>
-        <span style="color: #4f46e5; font-weight: bold;">Tiempo promedio de respuesta: ${avgQTime}</span>
-      </div>
     `;
   }).join('');
 
