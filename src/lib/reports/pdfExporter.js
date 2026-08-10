@@ -81,19 +81,47 @@ export async function exportToPDF(htmlContent, filename, options = {}) {
     URL.revokeObjectURL(url);
   } catch (e) {
     console.error("Error generating PDF via server:", e);
-    console.warn("Falling back to browser print dialog...");
+    console.warn("Falling back to browser print dialog via invisible iframe...");
 
-    // Fallback: open print dialog if server is unavailable
-    const printWindow = window.open('', '_blank', 'width=900,height=700');
-    if (!printWindow) {
-      alert('No se pudo generar el PDF. Verifica que el servidor esté corriendo.');
-      return;
-    }
-    printWindow.document.open();
-    printWindow.document.write(fullHtml);
-    printWindow.document.close();
-    printWindow.onload = () => {
-      setTimeout(() => { printWindow.focus(); printWindow.print(); }, 300);
+    // Create a hidden iframe to prevent blank pop-up windows
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = 'none';
+    document.body.appendChild(iframe);
+
+    const iframeDoc = iframe.contentWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(fullHtml);
+    iframeDoc.close();
+
+    iframe.onload = () => {
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (err) {
+          console.error("Error during fallback printing:", err);
+        } finally {
+          // Clean up the iframe to prevent memory leaks and hidden DOM elements
+          const cleanup = () => {
+            if (document.body.contains(iframe)) {
+              document.body.removeChild(iframe);
+            }
+          };
+          
+          // Use modern onafterprint event if available
+          if ('onafterprint' in iframe.contentWindow) {
+            iframe.contentWindow.onafterprint = cleanup;
+          }
+          
+          // Safety fallback timeout to ensure it gets removed
+          setTimeout(cleanup, 120000); // 2 minutes max lifetime
+        }
+      }, 500); // Small delay to let rendering stabilize before printing
     };
   }
 }
