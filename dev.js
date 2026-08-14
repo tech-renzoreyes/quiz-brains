@@ -62,15 +62,29 @@ async function start() {
   });
 
   // Cerrar procesos hijos si se cierra este script
+  const killProc = (child) => {
+    if (!child || !child.pid) return;
+    if (process.platform === 'win32') {
+      try {
+        spawn('taskkill', ['/pid', child.pid.toString(), '/T', '/F']);
+      } catch (e) {}
+    } else {
+      try {
+        child.kill('SIGTERM');
+      } catch (e) {}
+    }
+  };
+
   const cleanup = () => {
-    backend.kill();
-    frontend.kill();
-    cloudflare.kill();
-    process.exit();
+    killProc(backend);
+    killProc(frontend);
+    killProc(cloudflare);
+    setTimeout(() => process.exit(), 300);
   };
 
   process.on('SIGINT', cleanup);
   process.on('SIGTERM', cleanup);
+  process.on('exit', cleanup);
 }
 
 start();
