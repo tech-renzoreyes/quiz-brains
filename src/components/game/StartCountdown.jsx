@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { playSound } from "@/lib/gameUtils";
 
-export default function StartCountdown({ startTime, onComplete, soundEnabled = true }) {
+export default function StartCountdown({ startTime, onComplete, soundEnabled = true, subtitle = null }) {
   const [seconds, setSeconds] = useState(null);
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function StartCountdown({ startTime, onComplete, soundEnabled = t
   }, [startTime]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center">
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center px-4">
       <AnimatePresence mode="wait">
         {seconds !== null && (
           <motion.div
@@ -38,7 +38,12 @@ export default function StartCountdown({ startTime, onComplete, soundEnabled = t
             transition={{ duration: 0.3 }}
             className="text-center"
           >
-            <p className="text-white/60 text-2xl font-bold mb-4">Prepárate...</p>
+            {subtitle && (
+              <span className="inline-block bg-white/10 text-white/80 border border-white/20 px-4 py-1.5 rounded-full text-sm font-bold uppercase tracking-wider mb-3">
+                {subtitle}
+              </span>
+            )}
+            <p className="text-white/70 text-xl sm:text-2xl font-bold mb-2">Prepárate...</p>
             <div
               className={`text-[12rem] font-black ${seconds === 0 ? "text-green-500" : "text-red-500"
                 }`}
