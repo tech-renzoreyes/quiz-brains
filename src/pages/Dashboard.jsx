@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Play, Edit2, Trash2, FileText, Zap, LayoutGrid, Bot, User, Clock, Library, Download, Loader2 } from "lucide-react";
+import { Plus, Play, Edit2, Trash2, FileText, Bot, User, Clock, Library, Download, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { generateGameReport, generatePlayerIndividualReport } from "@/lib/reports";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";

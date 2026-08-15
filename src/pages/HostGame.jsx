@@ -22,30 +22,38 @@ export default function HostGame() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [copied, setCopied] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const timerRef = useRef(null);
+  const prevStatusRef = useRef(null);
+  const lastTickRef = useRef(null);
   const pollRef = useRef(null);
-  const autoRef = useRef(null);
   const audioRef = useRef(null);
 
   const loadSession = useCallback(async () => {
     try {
       const data = await base44.entities.GameSession.get(sessionId);
       setSession(data);
+      
+      // Reproducir sonidos al cambiar de fase
+      if (prevStatusRef.current !== data.status) {
+        if (data.status === "results" && soundEnabled) {
+          playSound("correct");
+        } else if (data.status === "finished" && soundEnabled) {
+          playSound("finish");
+        }
+        prevStatusRef.current = data.status;
+      }
       return data;
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, soundEnabled]);
 
   useEffect(() => {
     loadSession();
-    pollRef.current = setInterval(loadSession, 2000);
+    pollRef.current = setInterval(loadSession, 1000);
     return () => {
       clearInterval(pollRef.current);
-      clearInterval(timerRef.current);
-      clearTimeout(autoRef.current);
     };
   }, [loadSession]);
 
@@ -74,89 +82,73 @@ export default function HostGame() {
       status: "countdown",
       current_question_index: 0,
       question_start_time: new Date().toISOString(),
+      phase_start_time: Date.now(),
     });
   };
 
   const beginFirstQuestion = async () => {
-    const q = (session?.quiz_snapshot_questions || [])[0];
     await updateSession({
       status: "question",
       current_question_index: 0,
       question_start_time: new Date().toISOString(),
+      phase_start_time: Date.now(),
     });
-    startTimer(q?.time_limit || 20);
-  };
-
-  const startTimer = (duration) => {
-    setTimeLeft(duration);
-    clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current);
-          showResults();
-          return 0;
-        }
-        if (prev <= 6 && soundEnabled) playSound("tick");
-        return prev - 1;
-      });
-    }, 1000);
-  };
-
-  const showResults = async () => {
-    clearInterval(timerRef.current);
-    if (soundEnabled) playSound("correct");
-    const updated = await updateSession({ status: "results" });
-    if (updated.auto_advance) scheduleAutoTransition(updated, "results");
-  };
-
-  const showLeaderboard = async () => {
-    const updated = await updateSession({ status: "leaderboard" });
-    if (updated.auto_advance) scheduleAutoTransition(updated, "leaderboard");
-  };
-
-  const scheduleAutoTransition = (currentSession, phase) => {
-    clearTimeout(autoRef.current);
-    if (phase === "results") {
-      autoRef.current = setTimeout(async () => {
-        const showLb = currentSession.quiz_snapshot_settings?.show_leaderboard !== false;
-        if (showLb) {
-          const s = await updateSession({ status: "leaderboard" });
-          scheduleAutoTransition(s, "leaderboard");
-        } else {
-          autoAdvanceNext(currentSession);
-        }
-      }, 5000);
-    } else if (phase === "leaderboard") {
-      autoRef.current = setTimeout(() => {
-        autoAdvanceNext(currentSession);
-      }, 5000);
-    }
-  };
-
-  const autoAdvanceNext = async (currentSession) => {
-    const nextIndex = (currentSession.current_question_index || 0) + 1;
-    const totalQuestions = (currentSession.quiz_snapshot_questions || []).length;
-    if (nextIndex >= totalQuestions) {
-      if (soundEnabled) playSound("finish");
-      await updateSession({ status: "finished" });
-    } else {
-      await updateSession({
-        status: "next_countdown",
-        question_start_time: new Date().toISOString(),
-      });
-    }
   };
 
   const beginNextQuestion = async () => {
     const nextIndex = (session?.current_question_index || 0) + 1;
-    const q = (session?.quiz_snapshot_questions || [])[nextIndex];
     await updateSession({
       status: "question",
       current_question_index: nextIndex,
       question_start_time: new Date().toISOString(),
+      phase_start_time: Date.now(),
     });
-    startTimer(q?.time_limit || 20);
+  };
+
+  // Cálculo de tiempo continuo basado en timestamps (inmune a minimizado)
+  useEffect(() => {
+    if (session?.status !== "question" || !session?.question_start_time) return;
+
+    const currIdx = session?.current_question_index || 0;
+    const currQ = session?.quiz_snapshot_questions?.[currIdx];
+    const timeLimit = currQ?.time_limit || 20;
+    const startTime = new Date(session.question_start_time).getTime();
+
+    const updateTime = () => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      const remaining = Math.max(0, Math.ceil(timeLimit - elapsed));
+      setTimeLeft(remaining);
+
+      const secFloor = Math.floor(elapsed);
+      if (remaining <= 6 && remaining > 0 && soundEnabled && secFloor !== lastTickRef.current) {
+        lastTickRef.current = secFloor;
+        playSound("tick");
+      }
+
+      // En modo manual, si expira el tiempo, pasar a resultados
+      if (remaining <= 0 && !session.auto_advance && session.status === "question") {
+        showResults();
+      }
+    };
+
+    updateTime();
+    const interval = setInterval(updateTime, 250);
+    return () => clearInterval(interval);
+  }, [session?.status, session?.question_start_time, session?.current_question_index, session?.quiz_snapshot_questions, soundEnabled, session?.auto_advance]);
+
+  const showResults = async () => {
+    if (soundEnabled) playSound("correct");
+    await updateSession({
+      status: "results",
+      phase_start_time: Date.now(),
+    });
+  };
+
+  const showLeaderboard = async () => {
+    await updateSession({
+      status: "leaderboard",
+      phase_start_time: Date.now(),
+    });
   };
 
   const nextQuestion = async () => {
@@ -165,21 +157,22 @@ export default function HostGame() {
 
     if (nextIndex >= totalQuestions) {
       if (soundEnabled) playSound("finish");
-      await updateSession({ status: "finished" });
+      await updateSession({
+        status: "finished",
+        phase_start_time: Date.now(),
+      });
     } else {
       await updateSession({
         status: "question",
         current_question_index: nextIndex,
         question_start_time: new Date().toISOString(),
+        phase_start_time: Date.now(),
       });
-      const q = (session.quiz_snapshot_questions || [])[nextIndex];
-      startTimer(q?.time_limit || 20);
     }
   };
 
   const toggleAutoAdvance = async () => {
     const newVal = !session.auto_advance;
-    if (!newVal) clearTimeout(autoRef.current);
     await updateSession({ auto_advance: newVal });
   };
 

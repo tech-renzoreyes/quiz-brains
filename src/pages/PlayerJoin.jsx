@@ -31,6 +31,7 @@ export default function PlayerJoin() {
   const [answerTime, setAnswerTime] = useState(0);
   const pollRef = useRef(null);
   const prevStatusRef = useRef(null);
+  const prevIndexRef = useRef(null);
 
   useEffect(() => {
     if (session?.id) {
@@ -41,9 +42,11 @@ export default function PlayerJoin() {
 
           // Track status transitions
           const prevStatus = prevStatusRef.current;
+          const prevIndex = prevIndexRef.current;
           const newStatus = updated.status;
+          const newIndex = updated.current_question_index;
 
-          if (prevStatus !== newStatus) {
+          if (prevStatus !== newStatus || prevIndex !== newIndex) {
             if (newStatus === "countdown" || newStatus === "next_countdown") {
               setStep("countdown");
             } else if (newStatus === "question") {
@@ -51,18 +54,13 @@ export default function PlayerJoin() {
               setLastResult(null);
               setStep("playing");
               setAnswerTime(Date.now());
-            } else if (newStatus === "results") {
-              if (step === "playing") setStep("result");
-              else setStep("result");
+            } else if (newStatus === "results" || newStatus === "leaderboard") {
+              setStep("result");
               const me = updated.players?.find((p) => p.id === playerId);
               if (me) {
                 setMyScore(me.score || 0);
                 setMyStreak(me.streak || 0);
               }
-            } else if (newStatus === "leaderboard") {
-              setStep("result");
-              const me = updated.players?.find((p) => p.id === playerId);
-              if (me) setMyScore(me.score || 0);
             } else if (newStatus === "finished") {
               setStep("finished");
               const me = updated.players?.find((p) => p.id === playerId);
@@ -70,10 +68,11 @@ export default function PlayerJoin() {
             }
           }
           prevStatusRef.current = newStatus;
+          prevIndexRef.current = newIndex;
         } catch (e) {
           console.error(e);
         }
-      }, 1500);
+      }, 1000);
     }
     return () => clearInterval(pollRef.current);
   }, [session?.id, playerId, step]);
@@ -108,7 +107,7 @@ export default function PlayerJoin() {
         findSession(urlPin);
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [searchParams]);
 
   const joinGame = async () => {

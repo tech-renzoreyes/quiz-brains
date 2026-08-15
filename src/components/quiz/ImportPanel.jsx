@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Upload, Wand2, Loader2, FileText, X, Sparkles, Bot, Calculator } from "lucide-react";
-import { getAISettings, callGeminiAPI, extractTextWithGemini, estimateTokens, estimateOutputTokens } from "@/lib/geminiApi";
+import { getAISettings, callGeminiAPI, estimateTokens, estimateOutputTokens } from "@/lib/geminiApi";
 
 export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, defaultTimeLimit }) {
   const [documents, setDocuments] = useState([]);
