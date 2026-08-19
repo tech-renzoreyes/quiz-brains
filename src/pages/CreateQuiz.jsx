@@ -317,19 +317,7 @@ export default function CreateQuiz() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <label className="text-white/70 text-sm">Nivel de dificultad (IA)</label>
-                <Select value={settings.ai_difficulty || 'medio'} onValueChange={(v) => {
-                  setSettings({ ...settings, ai_difficulty: v });
-                }}>
-                  <SelectTrigger className="bg-white/10 border-white/20 text-white"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="facil">Fácil</SelectItem>
-                    <SelectItem value="medio">Medio (Por defecto)</SelectItem>
-                    <SelectItem value="dificil">Difícil</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+
               {[
                 { key: "manual_progression", label: "Manual (Tú controlas)" },
                 { key: "shuffle_questions", label: "Mezclar preguntas" },
