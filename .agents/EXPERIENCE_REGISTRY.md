@@ -1,0 +1,70 @@
+# Experience Registry & Two-Tier Validation Protocol 🧠
+
+Este documento es de **lectura obligatoria inmediata** para todo agente de IA que trabaje en este repositorio. Define las lecciones aprendidas de errores previos para evitar regresiones y establece el protocolo de dos fases (**TEMPORAL** vs. **OFICIAL**).
+
+---
+
+## 🧭 PROTOCOLO OBLIGATORIO: TEMPORAL vs. OFICIAL
+
+```
+[ Solución / Commit Atómico ] 
+            │
+            ▼
+┌────────────────────────────────────────────────────────┐
+│  1. REGISTRO TEMPORAL (EN VALIDACIÓN)                  │
+│  • Respaldo de cambios realizados                      │
+│  • NO es oficial hasta validación del usuario          │
+└──────────────────────────┬─────────────────────────────┘
+                           │
+             ¿Usuario confirmó satisfacción?
+             ├── NO (o cambió de tema) ──> [Permanece TEMPORAL + Preguntar en siguiente turno]
+             └── SÍ (aceptación explícita) ──> [Promover a OFICIAL]
+```
+
+### Reglas de Operación:
+1. **Registro en Fase Temporal:** Toda nueva solución, refactorización o corrección se registra primero en la sección `## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)`.
+2. **Prohibición de Promoción Automática:** Ninguna solución se considera `OFICIAL` si el usuario no ha expresado explícitamente su satisfacción o confirmación ("quedó bien", "correcto", "funciona perfecto").
+3. **Manejo de Cambio de Tarea:** Si el usuario solicita otra tarea sin haber confirmado la anterior, la solución se mantiene en `TEMPORAL` y el agente **DEBE consultar amablemente** al usuario sobre el commit atómico previo antes de promoverlo.
+4. **Actualización ante Cambios de Decisión:** Si más adelante una funcionalidad es modificada o revertida por petición del usuario, el historial se actualiza de inmediato con el comportamiento más reciente para mantener una memoria limpia y eficiente en tokens.
+
+---
+
+## 🚨 LECCIONES APRENDIDAS Y REGLAS DE ORO (INVARIANTS)
+
+| Categoría | Regla Estricta | Error Previo / Antipatrón Evitado |
+| :--- | :--- | :--- |
+| **`[AI-TOOLING-ESCAPES]`** | **Nunca escapar backticks ni signos de dólar** dentro de `write_to_file` o `replace_file_content`. Las herramientas manejan el escape JSON de forma automática. | Insertar `\` literales que rompen la sintaxis de JavaScript / JSX. |
+| **`[REPLACEMENT-BOUNDS]`** | **Doble verificación de límites de reemplazo.** Al reemplazar bloques de código en archivos con inputs o estructuras repetitivas, verificar con precisión el rango de líneas exacto. | Eliminar bloques de código adyacentes no deseados por ambigüedad de contexto. |
+| **`[DATA-LOSS-PREVENTION]`** | **Persistencia obligatoria antes de reinicio.** Siempre respaldar en archivo `.json` (`server/db.json` / `backup.json`) los datos en memoria antes de reiniciar cualquier servidor de desarrollo. | Pérdida de partidas, quizzes o usuarios registrados durante recargas del servidor. |
+| **`[AI-DIFFICULTY-ISOLATION]`** | **Aislamiento del selector de dificultad.** El nivel de dificultad debe residir únicamente en la sección de generación de IA (`ImportPanel.jsx`), no en la configuración general del quiz. | Duplicidad confusa de selectores de dificultad en el editor de cuestionarios. |
+| **`[AUDIO-LIFECYCLE-CLEANUP]`** | **Limpieza estricta de timeouts y pausas de audio.** Al previsualizar música o desmontar componentes, limpiar `setTimeout` (`clearTimeout(previewTimeoutRef.current)`) y pausar el reproductor. | Pistas de música solapadas o reproduciéndose en segundo plano tras cambiar de pantalla. |
+| **`[SOCKET-SYNC-PARITY]`** | **Sincronización atómica de estados de partida.** Mantener paridad exacta entre el estado en base de datos (`GameSession.status`) y los eventos de Socket emitidos a docentes y jugadores. | Jugadores atascados en el lobby o desfasados respecto al avance del host. |
+| **`[REACT-HOOKS-INVARIANTS]`** | **Declaración incondicional de React Hooks.** Declarar `useState`, `useEffect`, `useRef`, `useMemo` siempre en la cima del componente antes de retornos condicionales (`if (loading) return ...`). | Violación de las reglas de hooks de React y errores de renderizado. |
+
+---
+
+## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
+
+### [TEMP-2026-08-19-01] Eliminación de Duplicidad en Selector de Dificultad
+- **Archivos:** `src/pages/CreateQuiz.jsx`
+- **Detalle:** Se retiró el selector redundante de dificultad de la configuración general del quiz (`showSettings`), manteniéndolo exclusivamente dentro de `ImportPanel.jsx` para la generación por IA y guardando el valor resultante en los settings del quiz.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
+
+---
+
+## ✅ REGISTRO OFICIAL (SOLUCIONES APROBADAS)
+
+### [OFICIAL-2026-08-18-01] Sistema de Reportes PDF Profesionales con Puppeteer
+- **Archivos:** `server/server.js`, `src/lib/reports/gameReport.js`, `src/lib/reports/playerReport.js`, `src/lib/reports/utils.js`
+- **Detalle:** Renderizado nativo de PDFs en servidor con Chromium headless, generando reportes de sesión de clase y reportes individuales descargables con métricas detalladas de aciertos y tiempos.
+- **Estado:** `OFICIAL / VALIDADO`.
+
+### [OFICIAL-2026-08-17-01] Integración de Generación por IA con Gemini API
+- **Archivos:** `src/lib/geminiApi.js`, `src/components/quiz/ImportPanel.jsx`, `src/components/settings/AISettingsDialog.jsx`
+- **Detalle:** Soporte dual para API Key propia de Gemini o créditos Base44, estimación en vivo de tokens y parsing de documentos PDF, Word, PowerPoint y texto.
+- **Estado:** `OFICIAL / VALIDADO`.
+
+### [OFICIAL-2026-08-16-01] Arquitectura Multijugador en Tiempo Real y Túnel Cloudflare
+- **Archivos:** `dev.js`, `server/server.js`, `src/lib/socket.js`, `src/pages/HostGame.jsx`, `src/pages/PlayerJoin.jsx`
+- **Detalle:** Infraestructura unificada con Express + Socket.io, generación de PIN/QR y túnel automático de Cloudflare (`trycloudflare.com`) para partidas remotas y locales.
+- **Estado:** `OFICIAL / VALIDADO`.
