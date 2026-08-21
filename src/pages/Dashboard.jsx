@@ -38,6 +38,23 @@ import ProfileDialog from "@/components/ProfileDialog";
 import CategoryManagerDialog, { getTheme } from "@/components/quiz/CategoryManagerDialog";
 import MoveQuizDialog from "@/components/quiz/MoveQuizDialog";
 
+function formatDate(ms) {
+  if (!ms) return "Fecha desconocida";
+  return new Date(ms).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function formatShortDate(ms) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  return d.toLocaleDateString('es-PE', { 
+    timeZone: 'America/Lima', 
+    day: 'numeric', 
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
 export default function Dashboard() {
   const [quizzes, setQuizzes] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -154,23 +171,6 @@ export default function Dashboard() {
 
   const startGame = async (quiz) => {
     navigate(`/create-quiz/${quiz.id}?launch=true`);
-  };
-
-  const formatDate = (ms) => {
-    if (!ms) return "Fecha desconocida";
-    return new Date(ms).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
-  };
-
-  const formatShortDate = (ms) => {
-    if (!ms) return "";
-    const d = new Date(ms);
-    return d.toLocaleDateString('es-PE', { 
-      timeZone: 'America/Lima', 
-      day: 'numeric', 
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
   };
 
   // Filter quizzes by search and course
