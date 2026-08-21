@@ -41,6 +41,7 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 | **`[SOCKET-SYNC-PARITY]`** | **Sincronización atómica de estados de partida.** Mantener paridad exacta entre el estado en base de datos (`GameSession.status`) y los eventos de Socket emitidos a docentes y jugadores. | Jugadores atascados en el lobby o desfasados respecto al avance del host. |
 | **`[REACT-HOOKS-INVARIANTS]`** | **Declaración incondicional de React Hooks.** Declarar `useState`, `useEffect`, `useRef`, `useMemo` siempre en la cima del componente antes de retornos condicionales (`if (loading) return ...`). | Violación de las reglas de hooks de React y errores de renderizado. |
 | **`[ACCORDION-LAYOUT-DISTORTION]`** | **Evitar prop `layout` en acordeones que envuelven grids de tarjetas.** Animar acordeones exclusivamente con `<AnimatePresence>` (`height: 0` ➔ `height: "auto"`, curva cúbica `[0.23, 1, 0.32, 1]`) y `overflow-hidden`. | Distorsión / estiramiento ("efecto rayado") y parpadeos al abrir o cerrar desplegables. |
+| **`[SUBCOMPONENT-SCOPE-HOISTING]`** | **Declarar funciones utilitarias en el ámbito del módulo (top-level).** Si un subcomponente definido en el mismo archivo (ej. `QuizCard`) usa helpers (`formatDate`, etc.), deben estar fuera del componente padre o pasarse por props. | `ReferenceError` en tiempo de ejecución que provoca pantalla en blanco en React. |
 
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
 
