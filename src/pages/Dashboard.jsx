@@ -23,23 +23,26 @@ import {
   LayoutGrid,
   ListTree,
   FolderPlus,
-  Sparkles,
   Trophy,
-  Users,
-  CheckCircle2
+  FolderInput,
+  CheckSquare,
+  Square,
+  X,
+  Check
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { generateGameReport, generatePlayerIndividualReport } from "@/lib/reports";
+import { generateGameReport } from "@/lib/reports";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";
 import ProfileDialog from "@/components/ProfileDialog";
 import CategoryManagerDialog, { getTheme } from "@/components/quiz/CategoryManagerDialog";
+import MoveQuizDialog from "@/components/quiz/MoveQuizDialog";
 
 export default function Dashboard() {
   const [quizzes, setQuizzes] = useState([]);
   const [categories, setCategories] = useState([]);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("library"); // 'library' or 'history'
+  const [activeTab, setActiveTab] = useState("library"); // 'library' | 'history'
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCourseFilter, setSelectedCourseFilter] = useState("all");
   const [viewMode, setViewMode] = useState("hierarchical"); // 'hierarchical' | 'grid'
@@ -48,24 +51,35 @@ export default function Dashboard() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(null);
-  const [expandedPlayers, setExpandedPlayers] = useState({});
+  
+  // Multi-select & Move State
+  const [selectedQuizIds, setSelectedQuizIds] = useState([]);
+  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [movingQuizIds, setMovingQuizIds] = useState([]);
+
   const navigate = useNavigate();
-
   const user = JSON.parse(localStorage.getItem('user'));
-
-  const togglePlayerDetails = (sessionId, playerId) => {
-    const key = `${sessionId}-${playerId}`;
-    setExpandedPlayers((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
 
   const toggleCourseCollapse = (courseKey) => {
     setCollapsedCourses((prev) => ({
       ...prev,
       [courseKey]: !prev[courseKey],
     }));
+  };
+
+  const toggleSelectQuiz = (id) => {
+    setSelectedQuizIds((prev) => 
+      prev.includes(id) ? prev.filter((qId) => qId !== id) : [...prev, id]
+    );
+  };
+
+  const selectAllFiltered = () => {
+    const allFilteredIds = filteredQuizzes.map(q => q.id);
+    setSelectedQuizIds(allFilteredIds);
+  };
+
+  const clearSelection = () => {
+    setSelectedQuizIds([]);
   };
 
   useEffect(() => {
@@ -97,10 +111,44 @@ export default function Dashboard() {
     try {
       await api.entities.Quiz.delete(id);
       setQuizzes((prev) => prev.filter((q) => q.id !== id));
+      setSelectedQuizIds((prev) => prev.filter((qId) => qId !== id));
     } catch (e) {
       console.error(e);
       alert("Error al eliminar quiz");
     }
+  };
+
+  const deleteSelectedQuizzes = async () => {
+    if (selectedQuizIds.length === 0) return;
+    if (!window.confirm(`¿Estás seguro de eliminar los ${selectedQuizIds.length} quizzes seleccionados?`)) return;
+
+    try {
+      await Promise.all(selectedQuizIds.map(id => api.entities.Quiz.delete(id)));
+      setQuizzes((prev) => prev.filter((q) => !selectedQuizIds.includes(q.id)));
+      setSelectedQuizIds([]);
+    } catch (e) {
+      console.error(e);
+      alert("Error al eliminar quizzes seleccionados");
+    }
+  };
+
+  const openMoveForSingle = (quizId) => {
+    setMovingQuizIds([quizId]);
+    setMoveDialogOpen(true);
+  };
+
+  const openMoveForSelected = () => {
+    if (selectedQuizIds.length === 0) return;
+    setMovingQuizIds([...selectedQuizIds]);
+    setMoveDialogOpen(true);
+  };
+
+  const handleQuizzesMoved = (updatedQuizzes) => {
+    setQuizzes((prev) => {
+      const updatedMap = new Map(updatedQuizzes.map(q => [q.id, q]));
+      return prev.map(q => updatedMap.has(q.id) ? updatedMap.get(q.id) : q);
+    });
+    setSelectedQuizIds([]);
   };
 
   const startGame = async (quiz) => {
@@ -144,7 +192,6 @@ export default function Dashboard() {
         unassignedQuizzes: [],
         totalQuizzes: 0,
       };
-      // Pre-create modules defined in category
       if (Array.isArray(cat.modules)) {
         cat.modules.forEach((mod) => {
           courseMap[cat.id].modules[mod] = [];
@@ -190,7 +237,6 @@ export default function Dashboard() {
       }
     });
 
-    // Filter out empty courses if a specific search is active
     return Object.values(courseMap).filter((c) => {
       if (c.id === generalKey && c.totalQuizzes === 0) return false;
       if (selectedCourseFilter !== "all" && c.id !== selectedCourseFilter && c.name !== selectedCourseFilter) return false;
@@ -199,7 +245,7 @@ export default function Dashboard() {
   }, [filteredQuizzes, categories, selectedCourseFilter, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 text-white">
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 text-white pb-20">
       {/* Top Header */}
       <header className="border-b border-white/10 backdrop-blur-md bg-purple-950/40 sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
@@ -391,6 +437,27 @@ export default function Dashboard() {
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  {filteredQuizzes.length > 0 && (
+                    <Button
+                      onClick={selectedQuizIds.length === filteredQuizzes.length ? clearSelection : selectAllFiltered}
+                      variant="outline"
+                      size="sm"
+                      className="border-white/15 text-white/80 hover:bg-white/10 rounded-xl h-10 text-xs gap-1.5"
+                    >
+                      {selectedQuizIds.length === filteredQuizzes.length ? (
+                        <>
+                          <CheckSquare className="w-3.5 h-3.5 text-purple-400" />
+                          <span>Deseleccionar Todos</span>
+                        </>
+                      ) : (
+                        <>
+                          <Square className="w-3.5 h-3.5 text-white/40" />
+                          <span>Seleccionar Todos ({filteredQuizzes.length})</span>
+                        </>
+                      )}
+                    </Button>
+                  )}
+
                   <Button
                     onClick={() => setCategoryManagerOpen(true)}
                     variant="outline"
@@ -548,7 +615,16 @@ export default function Dashboard() {
                                 ) : (
                                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                                     {modQuizzes.map((quiz) => (
-                                      <QuizCard key={quiz.id} quiz={quiz} onStart={startGame} onDelete={deleteQuiz} theme={theme} />
+                                      <QuizCard
+                                        key={quiz.id}
+                                        quiz={quiz}
+                                        onStart={startGame}
+                                        onDelete={deleteQuiz}
+                                        onMove={openMoveForSingle}
+                                        isSelected={selectedQuizIds.includes(quiz.id)}
+                                        onToggleSelect={() => toggleSelectQuiz(quiz.id)}
+                                        theme={theme}
+                                      />
                                     ))}
                                   </div>
                                 )}
@@ -570,7 +646,16 @@ export default function Dashboard() {
                               )}
                               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                                 {course.unassignedQuizzes.map((quiz) => (
-                                  <QuizCard key={quiz.id} quiz={quiz} onStart={startGame} onDelete={deleteQuiz} theme={theme} />
+                                  <QuizCard
+                                    key={quiz.id}
+                                    quiz={quiz}
+                                    onStart={startGame}
+                                    onDelete={deleteQuiz}
+                                    onMove={openMoveForSingle}
+                                    isSelected={selectedQuizIds.includes(quiz.id)}
+                                    onToggleSelect={() => toggleSelectQuiz(quiz.id)}
+                                    theme={theme}
+                                  />
                                 ))}
                               </div>
                             </div>
@@ -589,7 +674,18 @@ export default function Dashboard() {
                 {filteredQuizzes.map((quiz) => {
                   const cat = categories.find((c) => c.id === quiz.course_id || c.name === quiz.subject || c.name === quiz.course_name);
                   const theme = getTheme(cat?.color || "purple");
-                  return <QuizCard key={quiz.id} quiz={quiz} onStart={startGame} onDelete={deleteQuiz} theme={theme} />;
+                  return (
+                    <QuizCard
+                      key={quiz.id}
+                      quiz={quiz}
+                      onStart={startGame}
+                      onDelete={deleteQuiz}
+                      onMove={openMoveForSingle}
+                      isSelected={selectedQuizIds.includes(quiz.id)}
+                      onToggleSelect={() => toggleSelectQuiz(quiz.id)}
+                      theme={theme}
+                    />
+                  );
                 })}
               </div>
             )}
@@ -645,7 +741,6 @@ export default function Dashboard() {
 
                       {isFinished && (
                         <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          {/* Top 3 summary */}
                           {topPlayers.length > 0 ? (
                             <div className="flex items-center gap-2 overflow-x-auto text-xs">
                               <span className="text-white/40 text-[11px] font-bold">Podio:</span>
@@ -692,6 +787,71 @@ export default function Dashboard() {
         )}
       </main>
 
+      {/* Floating Bulk Action Bar */}
+      <AnimatePresence>
+        {selectedQuizIds.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 50 }}
+            className="fixed bottom-6 inset-x-0 mx-auto max-w-xl px-4 z-50 pointer-events-auto"
+          >
+            <div className="bg-slate-900/95 backdrop-blur-xl border border-purple-500/40 rounded-2xl p-3 shadow-2xl shadow-purple-950/60 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 pl-2">
+                <div className="w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300">
+                  <Check className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-white leading-tight">
+                    <span className="text-purple-300 tabular-nums font-black">{selectedQuizIds.length}</span> {selectedQuizIds.length === 1 ? "quiz seleccionado" : "quizzes seleccionados"}
+                  </p>
+                  <p className="text-[10px] text-white/50">Acciones por lote</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={openMoveForSelected}
+                  size="sm"
+                  className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-bold rounded-xl text-xs h-9 px-3.5 shadow-md shadow-purple-900/30"
+                >
+                  <FolderInput className="w-3.5 h-3.5 mr-1.5" />
+                  Mover a Clase...
+                </Button>
+
+                <Button
+                  onClick={deleteSelectedQuizzes}
+                  variant="ghost"
+                  size="icon"
+                  className="text-white/60 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl h-9 w-9"
+                  title="Eliminar seleccionados"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+
+                <button
+                  onClick={clearSelection}
+                  className="text-white/40 hover:text-white p-1 rounded-lg transition-colors ml-1"
+                  title="Cancelar selección"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Move Quiz Dialog */}
+      <MoveQuizDialog
+        open={moveDialogOpen}
+        onClose={() => { setMoveDialogOpen(false); setMovingQuizIds([]); }}
+        quizIds={movingQuizIds}
+        quizzes={quizzes}
+        categories={categories}
+        onSuccess={handleQuizzesMoved}
+      />
+
       {/* Category Manager Modal */}
       <CategoryManagerDialog
         open={categoryManagerOpen}
@@ -709,7 +869,7 @@ export default function Dashboard() {
 }
 
 // Sub-component: Polished Quiz Card
-function QuizCard({ quiz, onStart, onDelete, theme }) {
+function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect, theme }) {
   const questionCount = quiz.questions?.length || 0;
   const isPublished = quiz.status === "published";
   const courseBadgeName = quiz.course_name || quiz.subject || "General";
@@ -718,15 +878,34 @@ function QuizCard({ quiz, onStart, onDelete, theme }) {
     <motion.div
       layout
       whileHover={{ y: -2 }}
-      className="bg-white/10 backdrop-blur-sm rounded-2xl border border-white/10 overflow-hidden flex flex-col justify-between hover:border-white/25 transition-all shadow-md group"
+      className={`bg-white/10 backdrop-blur-sm rounded-2xl border transition-all shadow-md group flex flex-col justify-between overflow-hidden relative ${
+        isSelected ? "border-purple-400 bg-purple-500/10 ring-2 ring-purple-400/40" : "border-white/10 hover:border-white/25"
+      }`}
     >
       <div className={`h-1.5 w-full ${theme ? theme.badge.split(" ")[0] : "bg-purple-500"}`} />
       
       <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
         <div className="space-y-2">
-          {/* Tags bar */}
+          {/* Tags bar & Selection Checkbox */}
           <div className="flex items-center justify-between gap-1 text-[11px]">
             <div className="flex items-center gap-1.5 truncate">
+              {/* Checkbox button */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSelect();
+                }}
+                className="text-white/40 hover:text-white transition-colors mr-0.5 focus:outline-none"
+                title={isSelected ? "Deseleccionar" : "Seleccionar para mover"}
+              >
+                {isSelected ? (
+                  <CheckSquare className="w-4 h-4 text-purple-400" />
+                ) : (
+                  <Square className="w-4 h-4 text-white/30 group-hover:text-white/60" />
+                )}
+              </button>
+
               <span className={`px-2 py-0.5 rounded-md font-bold truncate max-w-[130px] ${theme ? `${theme.bg} ${theme.text}` : "bg-white/10 text-white"}`}>
                 {courseBadgeName}
               </span>
@@ -781,6 +960,16 @@ function QuizCard({ quiz, onStart, onDelete, theme }) {
                 <Edit2 className="w-3.5 h-3.5 mr-1" /> Editar
               </Button>
             </Link>
+
+            <Button
+              variant="outline"
+              size="icon"
+              className="border-white/15 text-purple-300 hover:bg-purple-500/15 hover:text-white rounded-xl w-9 h-9 shrink-0"
+              onClick={() => onMove(quiz.id)}
+              title="Mover a otra clase / módulo"
+            >
+              <FolderInput className="w-3.5 h-3.5" />
+            </Button>
 
             <Button
               variant="ghost"

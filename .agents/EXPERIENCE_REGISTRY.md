@@ -43,6 +43,11 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
 
+### [TEMP-2026-08-21-03] Selección Múltiple y Reasignación en Lote de Quizzes a Clases/Módulos
+- **Archivos:** `src/components/quiz/MoveQuizDialog.jsx`, `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`
+- **Detalle:** Se implementó el modal de reubicación rápida de quizzes individuales y en lote (`MoveQuizDialog.jsx`), selección múltiple con checkboxes en las cards de la librería, barra de herramientas flotante animada inferior (`framer-motion`), y soporte completo para selección de clases "General" y personalizadas en `CreateQuiz.jsx`.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
+
 ### [TEMP-2026-08-21-02] Sistema Jerárquico de Clases/Módulos y Rediseño de Librería de Quizzes
 - **Archivos:** `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`, `src/components/quiz/CategoryManagerDialog.jsx`, `src/api/apiClient.js`, `server/server.js`
 - **Detalle:** Se implementó una jerarquía visual de 2 niveles (Clase/Curso ➔ Módulo/Tema), modal centralizado de gestión de categorías con emojis y paletas cromáticas, selectores inteligentes con creación rápida inline en el editor de quizzes, filtros y buscador reactivo en tiempo real con KPI strip en la librería.

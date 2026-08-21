@@ -171,13 +171,23 @@ export default function CreateQuiz() {
       setCategoryManagerOpen(true);
       return;
     }
+    if (selectedId === "__general__" || !selectedId) {
+      setCourseId("");
+      setCourseName("General");
+      setModuleName("General");
+      return;
+    }
+    if (selectedId === "__custom__") {
+      return;
+    }
     setCourseId(selectedId);
     const cat = categories.find(c => c.id === selectedId);
     if (cat) {
       setCourseName(cat.name);
-      // If current module not in course modules, reset or default
       if (cat.modules && cat.modules.length > 0 && !cat.modules.includes(moduleName)) {
         setModuleName(cat.modules[0]);
+      } else if (!moduleName) {
+        setModuleName("General");
       }
     } else {
       setCourseName("");
@@ -327,17 +337,28 @@ export default function CreateQuiz() {
                   Gestionar
                 </button>
               </label>
-              <Select value={courseId || (categories.some(c => c.name === courseName) ? categories.find(c => c.name === courseName)?.id : "")} onValueChange={handleSelectCourse}>
+              <Select 
+                value={courseId || (categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) ? categories.find(c => c.name.toLowerCase() === courseName.toLowerCase())?.id : (courseName ? "__custom__" : "__general__"))} 
+                onValueChange={handleSelectCourse}
+              >
                 <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs">
                   <SelectValue placeholder="Seleccionar Clase / Curso..." />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-900 border-white/10 text-white">
+                  <SelectItem value="__general__" className="text-xs text-white/70">
+                    📁 General (Sin Clase)
+                  </SelectItem>
                   {categories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id} className="text-xs">
                       <span className="mr-2">{cat.icon || "📚"}</span>
                       {cat.name}
                     </SelectItem>
                   ))}
+                  {courseName && !categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) && courseName !== "General" && (
+                    <SelectItem value="__custom__" className="text-xs text-blue-300">
+                      📖 {courseName} (Personalizado)
+                    </SelectItem>
+                  )}
                   <SelectItem value="__new__" className="text-xs text-purple-400 font-bold border-t border-white/10 mt-1">
                     <Plus className="w-3 h-3 inline mr-1" /> + Crear Nueva Clase...
                   </SelectItem>
