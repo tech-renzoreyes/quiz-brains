@@ -6,14 +6,7 @@ Este archivo es el tablero central de tareas y tickets del proyecto **Quiz Brain
 
 ## 🚀 EN PROCESO (WIP)
 
-### [TICKET-01] Consolidación y Unificación del Módulo de Gobernanza y Agentes
-- **Módulo:** Gobernanza & Documentación (`.agents/`, `AGENTS.md`)
-- **Descripción:** Unificar y adaptar la arquitectura de agentes, roles de ingeniería especializados, bitácora de arquitectura y lecciones aprendidas específicamente para el sistema Quiz Brains.
-- **Criterios de Aceptación:**
-  1. Carpeta `.agents/` configurada con roles adaptados a Quiz Brains.
-  2. `AGENTS.md` maestro unificado con contexto de Base44, Node/Express, WebSockets y lecciones aprendidas.
-  3. Eliminación de carpetas y archivos duplicados residuales.
-- **Estado Actual:** `EN IMPLEMENTACIÓN`.
+*Ningún ticket en desarrollo activo actualmente.*
 
 ---
 
@@ -39,8 +32,9 @@ Este archivo es el tablero central de tareas y tickets del proyecto **Quiz Brain
 
 ## ✅ COMPLETADOS RECIENTES (DONE)
 
+- [x] **[TICKET-01]** Consolidación y unificación del Starter Kit de Agentes (`AGENTS.md`, `.agents/`), gestor declarativo de skills (`skills.json`, `scripts/install-skills.js`, `npm run skills:install`), roles especializados de diseño, mobile UX y auditoría QA adaptados a Quiz Brains.
 - [x] **[FIX-01]** Corrección de duplicidad de dificultad: Eliminado selector redundante de la configuración general del quiz (`CreateQuiz.jsx`) y centralizado exclusivamente en el módulo de generación con IA (`ImportPanel.jsx`).
 - [x] **[HITO-01]** Sistema de reportes PDF profesionales con Puppeteer/Chromium headless en servidor y descarga en 1 clic (`server/server.js`, `src/lib/reports/`).
-- [x] **[HITO-02]** Integración dual de IA generativa (Gemini API con clave propia del docente o fallback de créditos Base44) con estimación de tokens (`src/lib/geminiApi.js`, `src/components/settings/AISettingsDialog.jsx`).
+- [x] **[HITO-02]** Integración de IA generativa (Google Gemini API con clave propia del docente y selector de modelos) con estimación de tokens (`src/lib/geminiApi.js`, `src/components/settings/AISettingsDialog.jsx`).
 - [x] **[HITO-03]** Multijugador en tiempo real con WebSockets / Socket.io, soporte de túnel Cloudflare para acceso público de alumnos y código QR / PIN (`dev.js`, `server/server.js`, `src/lib/socket.js`).
 - [x] **[HITO-04]** Paisaje sonoro interactivo con selector de música de fondo (`MUSIC_TRACKS`), efectos de sonido para aciertos/errores y control de volumen (`src/lib/gameUtils.js`).

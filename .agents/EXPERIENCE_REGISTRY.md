@@ -45,6 +45,11 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
 
+### [TEMP-2026-08-21-01] Consolidación y Adaptación de Starter Kit de Agentes y AI Skills
+- **Archivos:** `skills.json`, `scripts/install-skills.js`, `package.json`, `.gitignore`, `AGENTS.md`, `README.md`, `.agents/`
+- **Detalle:** Se integró el gestor declarativo de skills (`npm run skills:install`), sincronización a `.agents/skills/`, y se adaptaron los roles especializados (`mobile-ux-architect`, `mobile-qa-auditor`, `design-system-lead`, `audio-interaction-engineer`) al stack y flujos de Quiz Brains.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
+
 ### [TEMP-2026-08-19-01] Eliminación de Duplicidad en Selector de Dificultad
 - **Archivos:** `src/pages/CreateQuiz.jsx`
 - **Detalle:** Se retiró el selector redundante de dificultad de la configuración general del quiz (`showSettings`), manteniéndolo exclusivamente dentro de `ImportPanel.jsx` para la generación por IA y guardando el valor resultante en los settings del quiz.
@@ -61,7 +66,7 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 
 ### [OFICIAL-2026-08-17-01] Integración de Generación por IA con Gemini API
 - **Archivos:** `src/lib/geminiApi.js`, `src/components/quiz/ImportPanel.jsx`, `src/components/settings/AISettingsDialog.jsx`
-- **Detalle:** Soporte dual para API Key propia de Gemini o créditos Base44, estimación en vivo de tokens y parsing de documentos PDF, Word, PowerPoint y texto.
+- **Detalle:** Integración directa con Google Gemini API, selector de modelos, estimación en vivo de tokens y parsing multimodal de documentos PDF, Word, PowerPoint y texto.
 - **Estado:** `OFICIAL / VALIDADO`.
 
 ### [OFICIAL-2026-08-16-01] Arquitectura Multijugador en Tiempo Real y Túnel Cloudflare

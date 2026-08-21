@@ -10,30 +10,29 @@ Before writing, modifying, refactoring code, or proposing architecture in this r
 👉 **[`.agents/README.md`](.agents/README.md)** and all specific role specifications within [`.agents/`](.agents/):
 1. [`.agents/game-engine-architect/ROLE.md`](.agents/game-engine-architect/ROLE.md) — Realtime game sessions, Socket.io sync, speed scoring, leaderboard & podium lifecycle.
 2. [`.agents/ai-intelligence-lead/ROLE.md`](.agents/ai-intelligence-lead/ROLE.md) — Google Gemini API integration, multimodal document parsing, token estimation & prompt schemas.
-3. [`.agents/design-system-lead/ROLE.md`](.agents/design-system-lead/ROLE.md) — Gamified game-show UI, Framer Motion animations, accessible color palettes & responsive mobile layout.
-4. [`.agents/reports-pdf-specialist/ROLE.md`](.agents/reports-pdf-specialist/ROLE.md) — Headless Puppeteer server PDF generation, print media styles & analytical metrics.
-5. [`.agents/audio-interaction-engineer/ROLE.md`](.agents/audio-interaction-engineer/ROLE.md) — Soundtrack curation (`MUSIC_TRACKS`), game sound effects, volume control & audio lifecycle cleanup.
-6. [`.agents/release-git-custodian/ROLE.md`](.agents/release-git-custodian/ROLE.md) — Atomic Conventional Commits, `db.json` persistence & continuous build validation.
+3. [`.agents/design-system-lead/ROLE.md`](.agents/design-system-lead/ROLE.md) — Gamified game-show UI, Framer Motion animations, accessible color palettes, metric uniformity & proportional typography.
+4. [`.agents/mobile-ux-architect/ROLE.md`](.agents/mobile-ux-architect/ROLE.md) — Student mobile interaction ergonomics, viewport containment `100dvh`, virtual keyboard suppression & anti-zoom lock.
+5. [`.agents/mobile-qa-auditor/ROLE.md`](.agents/mobile-qa-auditor/ROLE.md) — Adversarial mobile QA, socket desync prevention, audio lifecycle cleanup & React hooks invariants.
+6. [`.agents/reports-pdf-specialist/ROLE.md`](.agents/reports-pdf-specialist/ROLE.md) — Headless Puppeteer server PDF generation, print media styles & analytical metrics.
+7. [`.agents/audio-interaction-engineer/ROLE.md`](.agents/audio-interaction-engineer/ROLE.md) — Soundtrack curation (`MUSIC_TRACKS`), Web Audio oscillators, volume control & audio lifecycle cleanup.
+8. [`.agents/release-git-custodian/ROLE.md`](.agents/release-git-custodian/ROLE.md) — Atomic Conventional Commits, `db.json` persistence & continuous build validation.
 
 ---
 
 ## Project Context
 
-**Quiz Brains** is an interactive, real-time AI-powered trivia and evaluation platform (React + Vite + Tailwind CSS + Node.js/Express + Socket.io + Puppeteer + Base44 SDK). It enables teachers to generate questions from study notes via AI, host live multiplayer quiz sessions via QR/PIN with Cloudflare Tunnel, and export professional PDF analytical reports.
+**Quiz Brains** is an interactive, real-time AI-powered trivia and evaluation platform (React + Vite + Tailwind CSS + Node.js/Express + Socket.io + Puppeteer + Google Gemini API). It enables teachers to generate questions from study notes via AI, host live multiplayer quiz sessions via QR/PIN with Cloudflare Tunnel, and export professional PDF analytical reports.
 
 Treat it as user-owned production application code, keep changes focused on the user's request, and preserve existing project conventions.
 
 Start with `README.md` for local setup, environment variables, and run workflow.
 
-## Base44 References
+## AI Skills Management
 
-- CLI overview: https://docs.base44.com/developers/references/cli/get-started/overview.md
-- Agent skills: https://docs.base44.com/developers/backend/overview/skills.md
-
-If your agent supports Agent Skills, install or update Base44 skills before Base44-specific work:
+Skills are managed declaratively in [`skills.json`](skills.json) and installed via:
 
 ```bash
-npx skills add base44/skills
+npm run skills:install
 ```
 
 ## Key Files & Directories
@@ -44,17 +43,18 @@ npx skills add base44/skills
 - `src/components/game/`: Live game components (`AnswerBlock.jsx`, `CountdownTimer.jsx`, `Leaderboard.jsx`, `Podium.jsx`, `QRDisplay.jsx`, `StartCountdown.jsx`).
 - `src/components/settings/`: AI configuration modal (`AISettingsDialog.jsx`).
 - `src/lib/`: Core utilities (`geminiApi.js`, `gameUtils.js`, `socket.js`, `reports/gameReport.js`, `reports/playerReport.js`).
+- `src/api/`: REST API client communicating with backend (`apiClient.js`).
 - `server/`: Backend server (`server.js`, `db.json`).
 - `dev.js`: Integrated development runner (Backend + Vite Frontend + Cloudflare Tunnel).
-- `vite.config.js`: Vite build configuration and Base44 Vite plugin setup.
+- `skills.json`: Declarative AI skills repositories configuration.
+- `scripts/install-skills.js`: Automated skill installation and synchronization script.
+- `vite.config.js`: Vite build configuration and path aliases.
 - `.env.local`: Local-only environment values; never commit secrets.
 
 ## Working Notes
 
 - Use `npm run dev` to start the unified environment (Node server + Vite + Cloudflare Tunnel).
-- Use `base44 dev` when developing against the local Base44 backend.
-- Prefer the existing Base44 CLI workflow over adding new npm scripts for Base44-specific tasks.
-- Reuse the existing SDK client and Vite plugin patterns before adding new Base44 integration paths.
+- Use `npm run skills:install` to install or sync configured AI skills.
 - Run `npm run build` to verify clean compilation before finishing code changes.
 
 ## AI Lessons Learned (Avoid Repeated Errors)

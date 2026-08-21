@@ -34,18 +34,16 @@ Las consultas tradicionales por HTTP polling saturan el servidor y generan desfa
 
 ---
 
-## Reto 2: Generación Inteligente de Preguntas con Gemini API y Fallback
+## Reto 2: Generación Inteligente de Preguntas con Google Gemini API
 
 ### 🛑 El Problema
-Los docentes necesitan crear quizzes rápidamente a partir de materiales de clase (PDFs, presentaciones PPT, documentos Word o texto plano), eligiendo el nivel de dificultad y la cantidad de preguntas deseadas, sin agotar créditos de la plataforma cuando disponen de su propia API Key de Google AI Studio.
+Los docentes necesitan crear quizzes rápidamente a partir de materiales de clase (PDFs, presentaciones PPT, documentos Word o texto plano), eligiendo el nivel de dificultad y la cantidad de preguntas deseadas, directamente con su API Key de Google AI Studio.
 
 ### 🔍 Causa Raíz
-Depender exclusivamente de una API centralizada encarece el consumo de tokens y limita la personalización de modelos avanzados (`gemini-3.1-flash-lite`, `gemini-1.5-pro`, etc.).
+El procesamiento manual de apuntes toma mucho tiempo docente y la parametrización de preguntas requiere esquemas JSON estrictos para garantizar opciones válidas y respuestas correctas.
 
 ### 💡 Solución Arquitectónica
-- **Capa de Abstracción Dual (`src/lib/geminiApi.js`):**
-  1. **Modo Custom API:** Si el docente configura su propia API Key en [`AISettingsDialog.jsx`](file:///C:/Source/quiz-brains/src/components/settings/AISettingsDialog.jsx), la petición se dirige directamente a la API de Google Gemini con el modelo elegido.
-  2. **Modo Plataforma Base44:** Si no hay clave propia, el sistema realiza la invocación a través del SDK de Base44 (`base44.integrations.Core.InvokeLLM`).
+- **Integración Directa con Gemini API (`src/lib/geminiApi.js`):** La petición se dirige directamente a los endpoints oficiales de Google Gemini con soporte para modelos avanzados (`gemini-3.1-flash-lite`, `gemini-1.5-flash`, `gemini-1.5-pro`, etc.).
 - **Estimación en Vivo de Tokens:** El panel calcula en tiempo real los tokens de entrada y salida aproximados según los documentos adjuntos y el número de preguntas solicitadas.
 - **Parsing y Esquema Estructurado:** Generación con `response_json_schema` garantizando 4 opciones por pregunta y 1 respuesta correcta.
 
