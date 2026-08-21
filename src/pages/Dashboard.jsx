@@ -161,6 +161,18 @@ export default function Dashboard() {
     return new Date(ms).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' });
   };
 
+  const formatShortDate = (ms) => {
+    if (!ms) return "";
+    const d = new Date(ms);
+    return d.toLocaleDateString('es-PE', { 
+      timeZone: 'America/Lima', 
+      day: 'numeric', 
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   // Filter quizzes by search and course
   const filteredQuizzes = useMemo(() => {
     return quizzes.filter((q) => {
@@ -967,7 +979,7 @@ function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect,
         </div>
 
         {/* Card Footer & Actions */}
-        <div className="pt-3 border-t border-white/10 space-y-2.5">
+        <div className="pt-3 border-t border-white/10 space-y-2">
           <div className="flex items-center justify-between text-xs text-white/50">
             <span className="font-bold text-white/80 tabular-nums">
               {questionCount} pregunta{questionCount === 1 ? "" : "s"}
@@ -975,6 +987,18 @@ function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect,
             {quiz.settings?.ai_difficulty && (
               <span className="capitalize text-[11px] text-purple-300 bg-purple-500/15 px-2 py-0.5 rounded-md">
                 {quiz.settings.ai_difficulty}
+              </span>
+            )}
+          </div>
+
+          {/* Timestamps */}
+          <div className="flex items-center justify-between text-[10px] text-white/40 border-t border-white/5 pt-1.5 font-medium">
+            <span title={`Fecha de creación: ${formatDate(quiz.created_at || Number(quiz.id))}`}>
+              Creado: {formatShortDate(quiz.created_at || Number(quiz.id))}
+            </span>
+            {quiz.updated_at && quiz.created_at && (quiz.updated_at - quiz.created_at > 60000) && (
+              <span className="text-purple-300/80" title={`Última modificación: ${formatDate(quiz.updated_at)}`}>
+                Editado: {formatShortDate(quiz.updated_at)}
               </span>
             )}
           </div>

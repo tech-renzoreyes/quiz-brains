@@ -44,6 +44,11 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
 
+### [TEMP-2026-08-21-05] Registro y Visualización Automática de Marcas de Tiempo (created_at / updated_at)
+- **Archivos:** `server/server.js`, `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`
+- **Detalle:** Se implementó la asignación automática en backend de `created_at` y `updated_at` en creación y edición de quizzes y entidades, con retrocompatibilidad para quizzes anteriores, y visualización legible en las tarjetas de la librería y el editor de quizzes.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
+
 ### [TEMP-2026-08-21-04] Separación de Temas/Módulos y Animación Fluida de Acordeón en Librería
 - **Archivos:** `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`, `src/components/quiz/MoveQuizDialog.jsx`
 - **Detalle:** Se desacopló "Módulo" (unidad opcional) de "Tema o # de Tema" (campo explícito). Se eliminó la distorsión / congelamiento al colapsar o expandir las clases reemplazando `layout` por una transición fluida con `AnimatePresence` (`height: auto` a 280ms con curva cúbica suave).

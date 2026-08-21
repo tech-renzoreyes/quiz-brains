@@ -38,6 +38,8 @@ export default function CreateQuiz() {
   const [moduleName, setModuleName] = useState("");
   const [topicName, setTopicName] = useState("");
   const [description, setDescription] = useState("");
+  const [createdAt, setCreatedAt] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [questions, setQuestions] = useState([createEmptyQuestion()]);
   const [categories, setCategories] = useState([]);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
@@ -106,6 +108,15 @@ export default function CreateQuiz() {
     }
   }, [loading, searchParams, id]);
 
+  const formatDate = (ms) => {
+    if (!ms) return "";
+    return new Date(ms).toLocaleString('es-PE', { 
+      timeZone: 'America/Lima', 
+      dateStyle: 'medium', 
+      timeStyle: 'short' 
+    });
+  };
+
   const loadQuiz = async () => {
     try {
       const quiz = await api.entities.Quiz.get(id);
@@ -115,6 +126,8 @@ export default function CreateQuiz() {
       setModuleName(quiz.module_name || "");
       setTopicName(quiz.topic_name || "");
       setDescription(quiz.description || "");
+      setCreatedAt(quiz.created_at || (Number(quiz.id) > 1000000000 ? Number(quiz.id) : null));
+      setUpdatedAt(quiz.updated_at || null);
       setQuestions(quiz.questions?.length ? quiz.questions : [createEmptyQuestion()]);
       if (quiz.settings) setSettings({ ...settings, ...quiz.settings });
     } catch (e) {
@@ -140,10 +153,13 @@ export default function CreateQuiz() {
         status 
       };
       if (id) {
-        await api.entities.Quiz.update(id, data);
+        const updated = await api.entities.Quiz.update(id, data);
+        setUpdatedAt(updated.updated_at || Date.now());
         return id;
       } else {
         const created = await api.entities.Quiz.create(data);
+        setCreatedAt(created.created_at || Date.now());
+        setUpdatedAt(created.updated_at || Date.now());
         navigate(`/create-quiz/${created.id}`, { replace: true });
         return created.id;
       }
@@ -482,6 +498,16 @@ export default function CreateQuiz() {
               />
             </div>
           </div>
+
+          {/* Creation & Edit Timestamps */}
+          {createdAt && (
+            <div className="flex items-center justify-between text-[11px] text-white/40 pt-2 border-t border-white/5 font-medium">
+              <span>🕒 Creado: {formatDate(createdAt)}</span>
+              {updatedAt && (updatedAt - createdAt > 60000) && (
+                <span className="text-purple-300/80">✏️ Última modificación: {formatDate(updatedAt)}</span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Settings Panel */}
