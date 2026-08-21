@@ -53,6 +53,7 @@ app.post('/api/log-error', (req, res) => {
 // Initialize in-memory store
 let entities = {
   Quiz: {},
+  Category: {},
   GameSession: {},
   User: {},
   Settings: {}
@@ -163,8 +164,9 @@ function authenticateToken(req, res, next) {
   });
 }
 
-// Protect Quiz routes
+// Protect Quiz and Category routes
 app.use('/api/entity/Quiz', authenticateToken);
+app.use('/api/entity/Category', authenticateToken);
 app.use('/api/entity/Settings', authenticateToken);
 
 // ==========================================
@@ -186,8 +188,8 @@ app.get('/api/entity/:collection', (req, res) => {
     return true;
   });
 
-  // Enforce ownership for Quizzes
-  if (collection === 'Quiz' && req.user) {
+  // Enforce ownership for Quizzes and Categories
+  if ((collection === 'Quiz' || collection === 'Category') && req.user) {
     filtered = filtered.filter(q => q.teacher_id === req.user.id);
   }
 
@@ -207,8 +209,8 @@ app.post('/api/entity/:collection', (req, res) => {
   const id = Date.now().toString();
   const record = { ...req.body, id };
   
-  // If Quiz, attach the teacher's user ID so they own it
-  if (collection === 'Quiz' && req.user) {
+  // If Quiz or Category, attach the teacher's user ID so they own it
+  if ((collection === 'Quiz' || collection === 'Category') && req.user) {
     record.teacher_id = req.user.id;
   }
   

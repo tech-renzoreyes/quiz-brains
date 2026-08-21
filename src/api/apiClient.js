@@ -122,6 +122,7 @@ export const api = {
   },
   entities: {
     Quiz: createEntityStore('Quiz'),
+    Category: createEntityStore('Category'),
     Settings: createEntityStore('Settings'),
     GameSession: {
       create: async (data) => {

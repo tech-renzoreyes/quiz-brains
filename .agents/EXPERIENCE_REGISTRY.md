@@ -41,9 +41,12 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 | **`[SOCKET-SYNC-PARITY]`** | **Sincronización atómica de estados de partida.** Mantener paridad exacta entre el estado en base de datos (`GameSession.status`) y los eventos de Socket emitidos a docentes y jugadores. | Jugadores atascados en el lobby o desfasados respecto al avance del host. |
 | **`[REACT-HOOKS-INVARIANTS]`** | **Declaración incondicional de React Hooks.** Declarar `useState`, `useEffect`, `useRef`, `useMemo` siempre en la cima del componente antes de retornos condicionales (`if (loading) return ...`). | Violación de las reglas de hooks de React y errores de renderizado. |
 
----
-
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
+
+### [TEMP-2026-08-21-02] Sistema Jerárquico de Clases/Módulos y Rediseño de Librería de Quizzes
+- **Archivos:** `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`, `src/components/quiz/CategoryManagerDialog.jsx`, `src/api/apiClient.js`, `server/server.js`
+- **Detalle:** Se implementó una jerarquía visual de 2 niveles (Clase/Curso ➔ Módulo/Tema), modal centralizado de gestión de categorías con emojis y paletas cromáticas, selectores inteligentes con creación rápida inline en el editor de quizzes, filtros y buscador reactivo en tiempo real con KPI strip en la librería.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
 
 ### [TEMP-2026-08-21-01] Consolidación y Adaptación de Starter Kit de Agentes y AI Skills
 - **Archivos:** `skills.json`, `scripts/install-skills.js`, `package.json`, `.gitignore`, `AGENTS.md`, `README.md`, `.agents/`

@@ -32,6 +32,7 @@ Este archivo es el tablero central de tareas y tickets del proyecto **Quiz Brain
 
 ## ✅ COMPLETADOS RECIENTES (DONE)
 
+- [x] **[TICKET-02]** Sistema Jerárquico de Clases/Módulos y Rediseño de la Librería de Quizzes: Gestor de Categorías (`CategoryManagerDialog.jsx`), selectores inteligentes en `CreateQuiz.jsx`, vista jerárquica con filtros, buscador en tiempo real y KPI strip en `Dashboard.jsx`, y persistencia protegida en `server.js` / `apiClient.js`.
 - [x] **[TICKET-01]** Consolidación y unificación del Starter Kit de Agentes (`AGENTS.md`, `.agents/`), gestor declarativo de skills (`skills.json`, `scripts/install-skills.js`, `npm run skills:install`), roles especializados de diseño, mobile UX y auditoría QA adaptados a Quiz Brains.
 - [x] **[FIX-01]** Corrección de duplicidad de dificultad: Eliminado selector redundante de la configuración general del quiz (`CreateQuiz.jsx`) y centralizado exclusivamente en el módulo de generación con IA (`ImportPanel.jsx`).
 - [x] **[HITO-01]** Sistema de reportes PDF profesionales con Puppeteer/Chromium headless en servidor y descarga en 1 clic (`server/server.js`, `src/lib/reports/`).
