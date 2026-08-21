@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap, Bot, BookOpen, Layers, FolderPlus } from "lucide-react";
+import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap, Bot, BookOpen, Layers, Hash } from "lucide-react";
 import QuestionEditor from "@/components/quiz/QuestionEditor";
 import ImportPanel from "@/components/quiz/ImportPanel";
 import CategoryManagerDialog from "@/components/quiz/CategoryManagerDialog";
@@ -36,6 +36,7 @@ export default function CreateQuiz() {
   const [courseId, setCourseId] = useState("");
   const [courseName, setCourseName] = useState("");
   const [moduleName, setModuleName] = useState("");
+  const [topicName, setTopicName] = useState("");
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState([createEmptyQuestion()]);
   const [categories, setCategories] = useState([]);
@@ -112,6 +113,7 @@ export default function CreateQuiz() {
       setCourseId(quiz.course_id || "");
       setCourseName(quiz.course_name || quiz.subject || "");
       setModuleName(quiz.module_name || "");
+      setTopicName(quiz.topic_name || "");
       setDescription(quiz.description || "");
       setQuestions(quiz.questions?.length ? quiz.questions : [createEmptyQuestion()]);
       if (quiz.settings) setSettings({ ...settings, ...quiz.settings });
@@ -131,7 +133,8 @@ export default function CreateQuiz() {
         subject: courseName || "General",
         course_id: courseId,
         course_name: courseName || "General",
-        module_name: moduleName || "General",
+        module_name: moduleName === "none" ? "" : (moduleName || ""),
+        topic_name: topicName || "",
         questions, 
         settings, 
         status 
@@ -174,7 +177,7 @@ export default function CreateQuiz() {
     if (selectedId === "__general__" || !selectedId) {
       setCourseId("");
       setCourseName("General");
-      setModuleName("General");
+      setModuleName("");
       return;
     }
     if (selectedId === "__custom__") {
@@ -187,7 +190,7 @@ export default function CreateQuiz() {
       if (cat.modules && cat.modules.length > 0 && !cat.modules.includes(moduleName)) {
         setModuleName(cat.modules[0]);
       } else if (!moduleName) {
-        setModuleName("General");
+        setModuleName("");
       }
     } else {
       setCourseName("");
@@ -321,8 +324,8 @@ export default function CreateQuiz() {
             }}
           />
 
-          {/* Categorization Pickers */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-white/10">
+          {/* Categorization Pickers (Course, Module, Topic, Description) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-white/10">
             {/* Course Selector */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-white/70 flex items-center justify-between">
@@ -338,7 +341,7 @@ export default function CreateQuiz() {
                 </button>
               </label>
               <Select 
-                value={courseId || (categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) ? categories.find(c => c.name.toLowerCase() === courseName.toLowerCase())?.id : (courseName ? "__custom__" : "__general__"))} 
+                value={courseId || (categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) ? categories.find(c => c.name.toLowerCase() === courseName.toLowerCase())?.id : (courseName && courseName !== "General" ? "__custom__" : "__general__"))} 
                 onValueChange={handleSelectCourse}
               >
                 <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs">
@@ -366,11 +369,11 @@ export default function CreateQuiz() {
               </Select>
             </div>
 
-            {/* Module / Topic Selector */}
+            {/* Module / Unit Selector (Optional) */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-white/70 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-purple-400" /> Módulo / Tema
+                  <Layers className="w-3.5 h-3.5 text-purple-400" /> Módulo (Opcional)
                 </span>
                 {courseId && !quickNewModule && (
                   <button
@@ -378,7 +381,7 @@ export default function CreateQuiz() {
                     onClick={() => setQuickNewModule(true)}
                     className="text-purple-400 hover:text-purple-300 text-[11px] font-normal underline"
                   >
-                    + Nuevo tema
+                    + Nuevo
                   </button>
                 )}
               </label>
@@ -394,7 +397,7 @@ export default function CreateQuiz() {
                         handleQuickAddModule();
                       }
                     }}
-                    placeholder="Nombre del nuevo tema..."
+                    placeholder="Nuevo módulo..."
                     className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
                     autoFocus
                   />
@@ -418,10 +421,12 @@ export default function CreateQuiz() {
                 </div>
               ) : (
                 <Select 
-                  value={moduleName} 
+                  value={moduleName || "none"} 
                   onValueChange={(val) => {
                     if (val === "__new_mod__") {
                       setQuickNewModule(true);
+                    } else if (val === "none") {
+                      setModuleName("");
                     } else {
                       setModuleName(val);
                     }
@@ -429,9 +434,12 @@ export default function CreateQuiz() {
                   disabled={!courseId && availableModules.length === 0}
                 >
                   <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs disabled:opacity-40">
-                    <SelectValue placeholder={courseId ? "Seleccionar Módulo / Unidad..." : "Elige primero una clase"} />
+                    <SelectValue placeholder={courseId ? "Sin Módulo" : "Elige clase"} />
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-white/10 text-white">
+                    <SelectItem value="none" className="text-xs text-white/70 italic">
+                      Sin Módulo (Directo a Clase)
+                    </SelectItem>
                     {availableModules.map((mod, i) => (
                       <SelectItem key={i} value={mod} className="text-xs">
                         {mod}
@@ -447,13 +455,29 @@ export default function CreateQuiz() {
               )}
             </div>
 
+            {/* Topic / Topic Number Input */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-white/70 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Hash className="w-3.5 h-3.5 text-emerald-400" /> Tema o # de Tema
+                </span>
+                <span className="text-[10px] text-white/40 font-normal">Opcional</span>
+              </label>
+              <Input
+                value={topicName}
+                onChange={(e) => setTopicName(e.target.value)}
+                placeholder="Ej: Tema 1: La Célula"
+                className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
+              />
+            </div>
+
             {/* Description */}
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+            <div className="space-y-1.5">
               <label className="text-xs font-bold text-white/70 block">Descripción opcional</label>
               <Input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Ej: Evaluación quincenal para repaso..."
+                placeholder="Ej: Repaso quincenal..."
                 className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
               />
             </div>

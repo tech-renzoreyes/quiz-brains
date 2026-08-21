@@ -40,8 +40,14 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 | **`[AUDIO-LIFECYCLE-CLEANUP]`** | **Limpieza estricta de timeouts y pausas de audio.** Al previsualizar música o desmontar componentes, limpiar `setTimeout` (`clearTimeout(previewTimeoutRef.current)`) y pausar el reproductor. | Pistas de música solapadas o reproduciéndose en segundo plano tras cambiar de pantalla. |
 | **`[SOCKET-SYNC-PARITY]`** | **Sincronización atómica de estados de partida.** Mantener paridad exacta entre el estado en base de datos (`GameSession.status`) y los eventos de Socket emitidos a docentes y jugadores. | Jugadores atascados en el lobby o desfasados respecto al avance del host. |
 | **`[REACT-HOOKS-INVARIANTS]`** | **Declaración incondicional de React Hooks.** Declarar `useState`, `useEffect`, `useRef`, `useMemo` siempre en la cima del componente antes de retornos condicionales (`if (loading) return ...`). | Violación de las reglas de hooks de React y errores de renderizado. |
+| **`[ACCORDION-LAYOUT-DISTORTION]`** | **Evitar prop `layout` en acordeones que envuelven grids de tarjetas.** Animar acordeones exclusivamente con `<AnimatePresence>` (`height: 0` ➔ `height: "auto"`, curva cúbica `[0.23, 1, 0.32, 1]`) y `overflow-hidden`. | Distorsión / estiramiento ("efecto rayado") y parpadeos al abrir o cerrar desplegables. |
 
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
+
+### [TEMP-2026-08-21-04] Separación de Temas/Módulos y Animación Fluida de Acordeón en Librería
+- **Archivos:** `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`, `src/components/quiz/MoveQuizDialog.jsx`
+- **Detalle:** Se desacopló "Módulo" (unidad opcional) de "Tema o # de Tema" (campo explícito). Se eliminó la distorsión / congelamiento al colapsar o expandir las clases reemplazando `layout` por una transición fluida con `AnimatePresence` (`height: auto` a 280ms con curva cúbica suave).
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
 
 ### [TEMP-2026-08-21-03] Selección Múltiple y Reasignación en Lote de Quizzes a Clases/Módulos
 - **Archivos:** `src/components/quiz/MoveQuizDialog.jsx`, `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`

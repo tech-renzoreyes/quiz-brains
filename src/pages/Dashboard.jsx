@@ -18,6 +18,7 @@ import {
   Search,
   BookOpen,
   Layers,
+  Hash,
   ChevronDown,
   ChevronRight,
   LayoutGrid,
@@ -167,9 +168,10 @@ export default function Dashboard() {
       const qDesc = (q.description || "").toLowerCase();
       const qCourse = (q.course_name || q.subject || "").toLowerCase();
       const qModule = (q.module_name || "").toLowerCase();
+      const qTopic = (q.topic_name || "").toLowerCase();
       const query = searchQuery.toLowerCase().trim();
 
-      const matchesSearch = !query || qTitle.includes(query) || qDesc.includes(query) || qCourse.includes(query) || qModule.includes(query);
+      const matchesSearch = !query || qTitle.includes(query) || qDesc.includes(query) || qCourse.includes(query) || qModule.includes(query) || qTopic.includes(query);
 
       const matchesCourse = selectedCourseFilter === "all" || (q.course_id && q.course_id === selectedCourseFilter) || (!q.course_id && (q.course_name === selectedCourseFilter || q.subject === selectedCourseFilter));
 
@@ -225,7 +227,7 @@ export default function Dashboard() {
       const courseObj = courseMap[targetCourseKey];
       courseObj.totalQuizzes += 1;
 
-      const modName = quiz.module_name && quiz.module_name !== "General" ? quiz.module_name : null;
+      const modName = quiz.module_name && quiz.module_name !== "General" ? quiz.module_name.trim() : null;
 
       if (modName) {
         if (!courseObj.modules[modName]) {
@@ -423,7 +425,7 @@ export default function Dashboard() {
                   <Input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar quiz por título, tema o módulo..."
+                    placeholder="Buscar por título, tema o # de tema..."
                     className="bg-white/10 border-white/15 text-white pl-9 pr-8 h-10 rounded-xl text-xs placeholder:text-white/30 focus-visible:ring-purple-400"
                   />
                   {searchQuery && (
@@ -548,24 +550,22 @@ export default function Dashboard() {
               /* ======================================================== */
               /* HIERARCHICAL VIEW (COURSES -> MODULES -> QUIZZES) */
               /* ======================================================== */
-              <div className="space-y-6">
+              <div className="space-y-5">
                 {hierarchicalData.map((course) => {
                   const theme = getTheme(course.color);
                   const isCollapsed = !!collapsedCourses[course.id];
                   const moduleKeys = Object.keys(course.modules);
 
                   return (
-                    <motion.div
+                    <div
                       key={course.id}
-                      layout
-                      initial={{ opacity: 0, y: 15 }}
-                      animate={{ opacity: 1, y: 0 }}
                       className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-sm"
                     >
                       {/* Course Header Bar */}
-                      <div 
+                      <button 
+                        type="button"
                         onClick={() => toggleCourseCollapse(course.id)}
-                        className={`p-4 sm:p-5 flex items-center justify-between cursor-pointer border-b border-white/5 transition-colors ${theme.bg} hover:bg-white/10`}
+                        className={`w-full p-4 sm:p-5 flex items-center justify-between text-left border-b border-white/5 transition-colors ${theme.bg} hover:bg-white/10 focus:outline-none`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="text-2xl shrink-0">{course.icon}</span>
@@ -587,34 +587,87 @@ export default function Dashboard() {
                             {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                           </div>
                         </div>
-                      </div>
+                      </button>
 
-                      {/* Course Content (Modules & Quizzes) */}
-                      {!isCollapsed && (
-                        <div className="p-5 space-y-6">
-                          {/* Modules List */}
-                          {moduleKeys.map((modName) => {
-                            const modQuizzes = course.modules[modName] || [];
-                            return (
-                              <div key={modName} className="space-y-3">
-                                <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-                                  <Layers className="w-4 h-4 text-purple-400 shrink-0" />
-                                  <h4 className="text-sm font-bold text-white/90">{modName}</h4>
-                                  <span className="text-[11px] text-white/40 tabular-nums">
-                                    ({modQuizzes.length} quiz{modQuizzes.length === 1 ? "" : "zes"})
-                                  </span>
-                                </div>
+                      {/* Smooth Natural Accordion Content without card scaling distortion */}
+                      <AnimatePresence initial={false}>
+                        {!isCollapsed && (
+                          <motion.div
+                            key="accordion-content"
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ 
+                              height: "auto", 
+                              opacity: 1, 
+                              transition: { 
+                                height: { duration: 0.28, ease: [0.23, 1, 0.32, 1] }, 
+                                opacity: { duration: 0.2, delay: 0.05 } 
+                              } 
+                            }}
+                            exit={{ 
+                              height: 0, 
+                              opacity: 0, 
+                              transition: { 
+                                height: { duration: 0.22, ease: [0.23, 1, 0.32, 1] }, 
+                                opacity: { duration: 0.12 } 
+                              } 
+                            }}
+                            className="overflow-hidden"
+                          >
+                            <div className="p-5 space-y-6">
+                              {/* Modules List */}
+                              {moduleKeys.map((modName) => {
+                                const modQuizzes = course.modules[modName] || [];
+                                return (
+                                  <div key={modName} className="space-y-3">
+                                    <div className="flex items-center gap-2 border-b border-white/5 pb-2">
+                                      <Layers className="w-4 h-4 text-purple-400 shrink-0" />
+                                      <h4 className="text-sm font-bold text-white/90">{modName}</h4>
+                                      <span className="text-[11px] text-white/40 tabular-nums">
+                                        ({modQuizzes.length} quiz{modQuizzes.length === 1 ? "" : "zes"})
+                                      </span>
+                                    </div>
 
-                                {modQuizzes.length === 0 ? (
-                                  <div className="p-4 rounded-xl border border-dashed border-white/5 bg-white/[0.01] text-center">
-                                    <p className="text-white/30 text-xs">No hay quizzes asignados a este módulo aún.</p>
-                                    <Link to="/create-quiz" className="inline-block mt-2">
-                                      <span className="text-xs text-purple-400 hover:text-purple-300 font-bold underline">+ Crear Quiz aquí</span>
-                                    </Link>
+                                    {modQuizzes.length === 0 ? (
+                                      <div className="p-4 rounded-xl border border-dashed border-white/5 bg-white/[0.01] text-center">
+                                        <p className="text-white/30 text-xs">No hay quizzes asignados a este módulo aún.</p>
+                                        <Link to="/create-quiz" className="inline-block mt-2">
+                                          <span className="text-xs text-purple-400 hover:text-purple-300 font-bold underline">+ Crear Quiz aquí</span>
+                                        </Link>
+                                      </div>
+                                    ) : (
+                                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                                        {modQuizzes.map((quiz) => (
+                                          <QuizCard
+                                            key={quiz.id}
+                                            quiz={quiz}
+                                            onStart={startGame}
+                                            onDelete={deleteQuiz}
+                                            onMove={openMoveForSingle}
+                                            isSelected={selectedQuizIds.includes(quiz.id)}
+                                            onToggleSelect={() => toggleSelectQuiz(quiz.id)}
+                                            theme={theme}
+                                          />
+                                        ))}
+                                      </div>
+                                    )}
                                   </div>
-                                ) : (
+                                );
+                              })}
+
+                              {/* Quizzes without specific module */}
+                              {course.unassignedQuizzes.length > 0 && (
+                                <div className="space-y-3">
+                                  {moduleKeys.length > 0 && (
+                                    <div className="flex items-center gap-2 border-b border-white/5 pb-2">
+                                      <FileText className="w-4 h-4 text-white/40 shrink-0" />
+                                      <h4 className="text-sm font-bold text-white/60">Otros Quizzes de la Clase</h4>
+                                      <span className="text-[11px] text-white/40 tabular-nums">
+                                        ({course.unassignedQuizzes.length})
+                                      </span>
+                                    </div>
+                                  )}
                                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                    {modQuizzes.map((quiz) => (
+                                    {course.unassignedQuizzes.map((quiz) => (
                                       <QuizCard
                                         key={quiz.id}
                                         quiz={quiz}
@@ -627,42 +680,13 @@ export default function Dashboard() {
                                       />
                                     ))}
                                   </div>
-                                )}
-                              </div>
-                            );
-                          })}
-
-                          {/* Quizzes without specific module */}
-                          {course.unassignedQuizzes.length > 0 && (
-                            <div className="space-y-3">
-                              {moduleKeys.length > 0 && (
-                                <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-                                  <FileText className="w-4 h-4 text-white/40 shrink-0" />
-                                  <h4 className="text-sm font-bold text-white/60">Otros Quizzes de la Clase</h4>
-                                  <span className="text-[11px] text-white/40 tabular-nums">
-                                    ({course.unassignedQuizzes.length})
-                                  </span>
                                 </div>
                               )}
-                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                {course.unassignedQuizzes.map((quiz) => (
-                                  <QuizCard
-                                    key={quiz.id}
-                                    quiz={quiz}
-                                    onStart={startGame}
-                                    onDelete={deleteQuiz}
-                                    onMove={openMoveForSingle}
-                                    isSelected={selectedQuizIds.includes(quiz.id)}
-                                    onToggleSelect={() => toggleSelectQuiz(quiz.id)}
-                                    theme={theme}
-                                  />
-                                ))}
-                              </div>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </motion.div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
                   );
                 })}
               </div>
@@ -873,13 +897,13 @@ function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect,
   const questionCount = quiz.questions?.length || 0;
   const isPublished = quiz.status === "published";
   const courseBadgeName = quiz.course_name || quiz.subject || "General";
+  const hasModule = quiz.module_name && quiz.module_name !== "General" && quiz.module_name.trim() !== "";
+  const hasTopic = quiz.topic_name && quiz.topic_name.trim() !== "";
 
   return (
-    <motion.div
-      layout
-      whileHover={{ y: -2 }}
+    <div
       className={`bg-white/10 backdrop-blur-sm rounded-2xl border transition-all shadow-md group flex flex-col justify-between overflow-hidden relative ${
-        isSelected ? "border-purple-400 bg-purple-500/10 ring-2 ring-purple-400/40" : "border-white/10 hover:border-white/25"
+        isSelected ? "border-purple-400 bg-purple-500/10 ring-2 ring-purple-400/40" : "border-white/10 hover:border-white/25 hover:-translate-y-0.5 duration-150"
       }`}
     >
       <div className={`h-1.5 w-full ${theme ? theme.badge.split(" ")[0] : "bg-purple-500"}`} />
@@ -888,7 +912,7 @@ function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect,
         <div className="space-y-2">
           {/* Tags bar & Selection Checkbox */}
           <div className="flex items-center justify-between gap-1 text-[11px]">
-            <div className="flex items-center gap-1.5 truncate">
+            <div className="flex items-center gap-1.5 truncate flex-wrap">
               {/* Checkbox button */}
               <button
                 type="button"
@@ -906,12 +930,21 @@ function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect,
                 )}
               </button>
 
-              <span className={`px-2 py-0.5 rounded-md font-bold truncate max-w-[130px] ${theme ? `${theme.bg} ${theme.text}` : "bg-white/10 text-white"}`}>
+              <span className={`px-2 py-0.5 rounded-md font-bold truncate max-w-[120px] ${theme ? `${theme.bg} ${theme.text}` : "bg-white/10 text-white"}`}>
                 {courseBadgeName}
               </span>
-              {quiz.module_name && quiz.module_name !== "General" && (
-                <span className="bg-black/30 text-white/70 px-1.5 py-0.5 rounded-md truncate max-w-[100px] border border-white/5">
+
+              {hasModule && (
+                <span className="bg-black/30 text-white/70 px-1.5 py-0.5 rounded-md truncate max-w-[110px] border border-white/5 inline-flex items-center gap-1">
+                  <Layers className="w-2.5 h-2.5 text-purple-400 shrink-0" />
                   {quiz.module_name}
+                </span>
+              )}
+
+              {hasTopic && (
+                <span className="bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 px-1.5 py-0.5 rounded-md truncate max-w-[130px] inline-flex items-center gap-1 font-medium">
+                  <Hash className="w-2.5 h-2.5 shrink-0" />
+                  {quiz.topic_name}
                 </span>
               )}
             </div>
@@ -966,7 +999,7 @@ function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect,
               size="icon"
               className="border-white/15 text-purple-300 hover:bg-purple-500/15 hover:text-white rounded-xl w-9 h-9 shrink-0"
               onClick={() => onMove(quiz.id)}
-              title="Mover a otra clase / módulo"
+              title="Mover a otra clase, módulo o tema"
             >
               <FolderInput className="w-3.5 h-3.5" />
             </Button>
@@ -983,6 +1016,6 @@ function QuizCard({ quiz, onStart, onDelete, onMove, isSelected, onToggleSelect,
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

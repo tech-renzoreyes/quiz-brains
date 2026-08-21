@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FolderInput, BookOpen, Layers, Plus, Loader2, Check } from "lucide-react";
+import { FolderInput, BookOpen, Layers, Hash, Plus, Loader2, Check } from "lucide-react";
 import { api } from "@/api/apiClient";
 
 export default function MoveQuizDialog({
@@ -23,6 +23,7 @@ export default function MoveQuizDialog({
 }) {
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [selectedModuleName, setSelectedModuleName] = useState("");
+  const [topicName, setTopicName] = useState("");
   const [quickNewModule, setQuickNewModule] = useState(false);
   const [newModuleName, setNewModuleName] = useState("");
   const [moving, setMoving] = useState(false);
@@ -37,20 +38,21 @@ export default function MoveQuizDialog({
       setQuickNewModule(false);
       setNewModuleName("");
       
-      // Default to first quiz's current course if single, or first available category
       if (targetQuizzes.length === 1) {
         const q = targetQuizzes[0];
         const matchCat = categories.find(c => c.id === q.course_id || c.name === q.course_name || c.name === q.subject);
         if (matchCat) {
           setSelectedCourseId(matchCat.id);
-          setSelectedModuleName(q.module_name || "");
+          setSelectedModuleName(q.module_name || "none");
         } else if (categories.length > 0) {
           setSelectedCourseId(categories[0].id);
-          setSelectedModuleName("");
+          setSelectedModuleName("none");
         }
+        setTopicName(q.topic_name || "");
       } else if (categories.length > 0) {
         setSelectedCourseId(categories[0].id);
-        setSelectedModuleName("");
+        setSelectedModuleName("none");
+        setTopicName("");
       }
     }
   }, [open, quizIds]);
@@ -60,12 +62,7 @@ export default function MoveQuizDialog({
 
   const handleSelectCourse = (courseId) => {
     setSelectedCourseId(courseId);
-    const cat = categories.find(c => c.id === courseId);
-    if (cat && Array.isArray(cat.modules) && cat.modules.length > 0) {
-      setSelectedModuleName(cat.modules[0]);
-    } else {
-      setSelectedModuleName("");
-    }
+    setSelectedModuleName("none");
   };
 
   const handleQuickAddModule = async () => {
@@ -102,7 +99,8 @@ export default function MoveQuizDialog({
 
     try {
       const courseName = activeCategory ? activeCategory.name : "General";
-      const moduleName = selectedModuleName.trim() || "General";
+      const moduleName = selectedModuleName === "none" || !selectedModuleName ? "" : selectedModuleName.trim();
+      const topic = topicName.trim();
 
       const updatePromises = targetQuizzes.map(q => {
         return api.entities.Quiz.update(q.id, {
@@ -111,6 +109,7 @@ export default function MoveQuizDialog({
           course_name: courseName,
           subject: courseName,
           module_name: moduleName,
+          topic_name: isMultiple ? (topic || q.topic_name || "") : topic,
         });
       });
 
@@ -144,8 +143,8 @@ export default function MoveQuizDialog({
           </div>
           <DialogDescription className="text-white/50 text-xs">
             {isMultiple 
-              ? "Reasigna los quizzes seleccionados a una nueva clase y módulo temático."
-              : `Selecciona la clase y módulo de destino para "${targetQuizzes[0]?.title || 'este quiz'}".`}
+              ? "Reasigna los quizzes seleccionados a una nueva clase, módulo y tema."
+              : `Selecciona la clase, módulo y tema de destino para "${targetQuizzes[0]?.title || 'este quiz'}".`}
           </DialogDescription>
         </DialogHeader>
 
@@ -183,12 +182,12 @@ export default function MoveQuizDialog({
             )}
           </div>
 
-          {/* Target Module */}
+          {/* Target Module (Optional) */}
           {selectedCourseId && (
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-white/70 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-purple-400" /> Módulo / Tema de Destino
+                  <Layers className="w-3.5 h-3.5 text-purple-400" /> Módulo / Unidad (Opcional)
                 </span>
                 {!quickNewModule && (
                   <button
@@ -196,7 +195,7 @@ export default function MoveQuizDialog({
                     onClick={() => setQuickNewModule(true)}
                     className="text-purple-400 hover:text-purple-300 text-[11px] font-normal underline"
                   >
-                    + Nuevo tema
+                    + Nuevo módulo
                   </button>
                 )}
               </label>
@@ -212,7 +211,7 @@ export default function MoveQuizDialog({
                         handleQuickAddModule();
                       }
                     }}
-                    placeholder="Nombre del nuevo tema..."
+                    placeholder="Nombre del nuevo módulo..."
                     className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
                     autoFocus
                   />
@@ -240,11 +239,11 @@ export default function MoveQuizDialog({
                   else setSelectedModuleName(v);
                 }}>
                   <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs">
-                    <SelectValue placeholder="Selecciona módulo o general..." />
+                    <SelectValue placeholder="Selecciona módulo o sin módulo..." />
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-white/10 text-white">
-                    <SelectItem value="General" className="text-xs italic text-white/70">
-                      General (Sin módulo específico)
+                    <SelectItem value="none" className="text-xs text-white/70 italic">
+                      Sin Módulo (Asignación directa a la Clase)
                     </SelectItem>
                     {availableModules.map((mod, i) => (
                       <SelectItem key={i} value={mod} className="text-xs">
@@ -259,6 +258,22 @@ export default function MoveQuizDialog({
               )}
             </div>
           )}
+
+          {/* Topic / # of Topic (Separated Field) */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-white/70 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-emerald-400" /> Tema o # de Tema (Opcional)
+              </span>
+              <span className="text-[11px] text-white/40 font-normal">Ej: Tema 1: La Célula</span>
+            </label>
+            <Input
+              value={topicName}
+              onChange={(e) => setTopicName(e.target.value)}
+              placeholder="Ej: Tema 1: Conceptos Básicos..."
+              className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
+            />
+          </div>
         </div>
 
         <DialogFooter className="flex gap-2 pt-2">

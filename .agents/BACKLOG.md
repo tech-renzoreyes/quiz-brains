@@ -32,6 +32,7 @@ Este archivo es el tablero central de tareas y tickets del proyecto **Quiz Brain
 
 ## ✅ COMPLETADOS RECIENTES (DONE)
 
+- [x] **[TICKET-04]** Desacoplamiento de Temas/Módulos y Corrección de Animación de Acordeón: Separación de campos para Clase, Módulo (opcional) y Tema (# de Tema), eliminación de distorsión `scale()` en desplegables de `Dashboard.jsx` adoptando transición suave `AnimatePresence` (`height: auto` a 280ms con curva cúbica suave), y badges temáticos en `QuizCard`.
 - [x] **[TICKET-03]** Selección Múltiple y Reasignación Rápida en Lote de Quizzes: Modal de reasignación (`MoveQuizDialog.jsx`), barra flotante de acciones por lote con contador tabular en `Dashboard.jsx`, botón de mover en 1 clic en `QuizCard`, y desbloqueo total de selección de clase general/personalizada en `CreateQuiz.jsx`.
 - [x] **[TICKET-02]** Sistema Jerárquico de Clases/Módulos y Rediseño de la Librería de Quizzes: Gestor de Categorías (`CategoryManagerDialog.jsx`), selectores inteligentes en `CreateQuiz.jsx`, vista jerárquica con filtros, buscador en tiempo real y KPI strip en `Dashboard.jsx`, y persistencia protegida en `server.js` / `apiClient.js`.
 - [x] **[TICKET-01]** Consolidación y unificación del Starter Kit de Agentes (`AGENTS.md`, `.agents/`), gestor declarativo de skills (`skills.json`, `scripts/install-skills.js`, `npm run skills:install`), roles especializados de diseño, mobile UX y auditoría QA adaptados a Quiz Brains.
