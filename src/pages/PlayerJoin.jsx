@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,7 @@ export default function PlayerJoin() {
     if (session?.id) {
       pollRef.current = setInterval(async () => {
         try {
-          const updated = await base44.entities.GameSession.get(session.id);
+          const updated = await api.entities.GameSession.get(session.id);
           setSession(updated);
 
           // Track status transitions
@@ -88,7 +88,7 @@ export default function PlayerJoin() {
     setError("");
     setJoining(true);
     try {
-      const sessions = await base44.entities.GameSession.filter({ game_pin: pinToSearch });
+      const sessions = await api.entities.GameSession.filter({ game_pin: pinToSearch });
       const active = sessions.find((s) => s.status !== "finished");
       if (!active) {
         setError("No se encontró un juego con ese PIN");
@@ -121,7 +121,7 @@ export default function PlayerJoin() {
     if (!name.trim()) return;
     setJoining(true);
     try {
-      const currentSession = await base44.entities.GameSession.get(session.id);
+      const currentSession = await api.entities.GameSession.get(session.id);
       const existingPlayers = currentSession.players || [];
       
       const trimmedName = name.trim();
@@ -132,7 +132,7 @@ export default function PlayerJoin() {
       }
       
       const newPlayer = { id: playerId, name: trimmedName, avatar, score: 0, streak: 0, answers: [] };
-      await base44.entities.GameSession.update(session.id, {
+      await api.entities.GameSession.update(session.id, {
         players: [...existingPlayers, newPlayer],
       });
       playSound("join");
@@ -164,7 +164,7 @@ export default function PlayerJoin() {
     setStep("answered");
 
     try {
-      const currentSession = await base44.entities.GameSession.get(session.id);
+      const currentSession = await api.entities.GameSession.get(session.id);
       const updatedPlayers = (currentSession.players || []).map((p) => {
         if (p.id === playerId) {
           return {
@@ -185,7 +185,7 @@ export default function PlayerJoin() {
         }
         return p;
       });
-      await base44.entities.GameSession.update(session.id, { players: updatedPlayers });
+      await api.entities.GameSession.update(session.id, { players: updatedPlayers });
     } catch (e) {
       console.error(e);
     }

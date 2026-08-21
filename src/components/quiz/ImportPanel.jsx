@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Upload, Wand2, Loader2, FileText, X, Sparkles, Bot, Calculator } from "lucide-react";
@@ -36,17 +36,9 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
     setError("");
     e.target.value = "";
 
-    const useCustomAI = aiSettings?.ai_enabled && aiSettings?.api_key;
-
     for (const file of files) {
       try {
-        if (useCustomAI) {
-          // Optimization: Do not extract text immediately. We will send the raw files all at once when generating.
-          setDocuments((prev) => [...prev, { name: file.name, rawFile: file, extractedText: "", size: file.size }]);
-        } else {
-          const { file_url } = await base44.integrations.Core.UploadFile({ file });
-          setDocuments((prev) => [...prev, { name: file.name, file_url, extractedText: "", size: file.size }]);
-        }
+        setDocuments((prev) => [...prev, { name: file.name, rawFile: file, extractedText: "", size: file.size }]);
       } catch (err) {
         console.error("Error subiendo", file.name, err);
         const errMsg = err?.message || err?.error || String(err);
@@ -62,6 +54,11 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
 
   const handleGenerate = async () => {
     if (!documents.length) return;
+    if (!aiSettings?.api_key) {
+      setError("Por favor configura tu API Key de Google Gemini en el menú de Ajustes de IA (icono de engranaje) para generar preguntas.");
+      return;
+    }
+
     setGenerating(true);
     setError("");
     try {
@@ -70,7 +67,6 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
         .join("\n\n");
 
       const hasExtractedText = documents.some((d) => d.extractedText);
-      const fileUrls = hasExtractedText ? null : documents.map((d) => d.file_url).filter(Boolean);
 
       const difficultyMap = {
         facil: "fácil (conceptos básicos, definiciones directas, reconocimiento)",
@@ -80,56 +76,23 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
 
       const count = parseInt(questionCount);
 
-      // Si no tenemos texto extraido previo, la IA leerá los archivos directamente
       const promptText = hasExtractedText
         ? `Basado en los siguientes apuntes de clase, genera exactamente ${count} preguntas tipo quiz de opción múltiple con un nivel de dificultad ${difficultyMap[difficulty]}. Cada pregunta debe tener exactamente 4 opciones y solo una correcta. Cubre los temas principales con preguntas variadas. Las preguntas deben estar en español.\n\nAPUNTES:\n${combinedText}`
         : `Analiza los siguientes documentos adjuntos y genera exactamente ${count} preguntas tipo quiz de opción múltiple con un nivel de dificultad ${difficultyMap[difficulty]}. Cada pregunta debe tener exactamente 4 opciones y solo una correcta. Las preguntas deben estar en español.`;
 
       const jsonSchemaDescription = `Responde con un JSON que tenga esta estructura: { "quiz_title": "string", "questions": [{ "question": "string", "options": [{ "text": "string", "is_correct": boolean }] }] }. Asegurate de que cada pregunta tenga exactamente 4 opciones y solo una correcta (is_correct: true).`;
 
-      let result;
-      const useCustomAI = aiSettings?.ai_enabled && aiSettings?.api_key;
+      const inlineFiles = hasExtractedText
+        ? null
+        : documents.filter((d) => d.rawFile).map((d) => d.rawFile);
 
-      if (useCustomAI) {
-        const inlineFiles = hasExtractedText
-          ? null
-          : documents.filter((d) => d.rawFile).map((d) => d.rawFile);
-        result = await callGeminiAPI({
-          apiKey: aiSettings.api_key,
-          model: aiSettings.model || "gemini-3.1-flash-lite",
-          maxTokens: aiSettings.max_tokens || 8192,
-          prompt: `${promptText}\n\n${jsonSchemaDescription}`,
-          fileUrls,
-          files: inlineFiles,
-        });
-      } else {
-        result = await base44.integrations.Core.InvokeLLM({
-          prompt: `${promptText}\n\n${jsonSchemaDescription}`,
-          file_urls: fileUrls,
-          response_json_schema: {
-            type: "object",
-            properties: {
-              quiz_title: { type: "string" },
-              questions: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    question: { type: "string" },
-                    options: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: { text: { type: "string" }, is_correct: { type: "boolean" } }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        });
-      }
+      const result = await callGeminiAPI({
+        apiKey: aiSettings.api_key,
+        model: aiSettings.model || "gemini-3.1-flash-lite",
+        maxTokens: aiSettings.max_tokens || 8192,
+        prompt: `${promptText}\n\n${jsonSchemaDescription}`,
+        files: inlineFiles,
+      });
 
       if (result && result.questions) {
         const newQuestions = result.questions.map((q) => ({
@@ -146,7 +109,7 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
       }
     } catch (e) {
       console.error(e);
-      setError("Error al generar preguntas. Intenta de nuevo.");
+      setError("Error al generar preguntas con Gemini API. Verifica tu API Key y conexión.");
     } finally {
       setGenerating(false);
     }
@@ -187,7 +150,7 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
               {doc.extractedText ? (
                 <span className="text-green-400 text-xs flex-shrink-0">Texto extraído</span>
               ) : (
-                <span className="text-yellow-400/70 text-xs flex-shrink-0">Solo archivo</span>
+                <span className="text-yellow-400/70 text-xs flex-shrink-0">Listo para procesar</span>
               )}
               <button
                 onClick={() => removeDocument(i)}
@@ -257,9 +220,6 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
               <p className="text-purple-400 font-bold text-sm">{tokenEstimate.total.toLocaleString()}</p>
             </div>
           </div>
-          {!documents.some(d => d.extractedText) && (
-            <p className="text-yellow-400/70 text-xs mt-2">Los archivos sin texto extraido pueden consumir tokens adicionales.</p>
-          )}
         </div>
       )}
 
@@ -267,7 +227,7 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
 
       {generating && (
         <div className="mt-3 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/20 border border-purple-500/30 text-purple-300 text-sm font-bold">
-          <Wand2 className="w-4 h-4 animate-pulse" /> La IA está creando tus preguntas...
+          <Wand2 className="w-4 h-4 animate-pulse" /> La IA de Gemini está creando tus preguntas...
         </div>
       )}
 
@@ -277,8 +237,8 @@ export default function ImportPanel({ onQuestionsGenerated, onTitleDetected, def
             <Bot className="w-3.5 h-3.5" /> Usando tu API de Gemini ({aiSettings.model || "gemini-3.1-flash-lite"})
           </span>
         ) : (
-          <span className="text-white/40 flex items-center gap-1">
-            <Bot className="w-3.5 h-3.5" /> Usando creditos de la plataforma. Configura tu propia API key de Gemini para ahorrar creditos.
+          <span className="text-yellow-400/80 flex items-center gap-1">
+            <Bot className="w-3.5 h-3.5" /> Configura tu API Key de Google Gemini en Ajustes de IA para habilitar la generación.
           </span>
         )}
       </div>

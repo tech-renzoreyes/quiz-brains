@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 
 export default function ProfileDialog({ open, onClose }) {
   const [name, setName] = useState("");
@@ -26,7 +26,7 @@ export default function ProfileDialog({ open, onClose }) {
   const handleSave = async () => {
     setLoading(true);
     try {
-      await base44.auth.updateProfile({
+      await api.auth.updateProfile({
         name,
         avatar,
         default_music: defaultMusic

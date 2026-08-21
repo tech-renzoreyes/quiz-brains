@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -29,7 +29,7 @@ export default function HostGame() {
 
   const loadSession = useCallback(async () => {
     try {
-      const data = await base44.entities.GameSession.get(sessionId);
+      const data = await api.entities.GameSession.get(sessionId);
       setSession(data);
       
       // Reproducir sonidos al cambiar de fase
@@ -71,7 +71,7 @@ export default function HostGame() {
   }, [soundEnabled, session?.quiz_snapshot_settings?.music_volume, track?.url]);
 
   const updateSession = async (updates) => {
-    const updated = await base44.entities.GameSession.update(sessionId, updates);
+    const updated = await api.entities.GameSession.update(sessionId, updates);
     setSession(updated);
     return updated;
   };

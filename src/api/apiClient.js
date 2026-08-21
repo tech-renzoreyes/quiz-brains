@@ -55,7 +55,7 @@ const createEntityStore = (collection) => ({
   }
 });
 
-export const base44 = {
+export const api = {
   auth: {
     login: async (email, password) => {
       const res = await fetch('/api/auth/login', {
@@ -86,6 +86,11 @@ export const base44 = {
       localStorage.removeItem('user');
       window.location.href = '/login';
     },
+    me: async () => {
+      const res = await fetch('/api/auth/me', { headers: getHeaders(), cache: 'no-store' });
+      if (!res.ok) throw new Error('Not authenticated');
+      return res.json();
+    },
     updateProfile: async (data) => {
       const res = await fetch('/api/auth/me', {
         method: 'PUT',
@@ -96,6 +101,23 @@ export const base44 = {
       const updated = await res.json();
       localStorage.setItem('user', JSON.stringify(updated));
       return updated;
+    },
+    resetPasswordRequest: async (email) => {
+      const res = await fetch('/api/auth/reset-password-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      return res.json();
+    },
+    resetPassword: async ({ resetToken, newPassword }) => {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, password: newPassword })
+      });
+      if (!res.ok) throw new Error((await res.json()).error || 'Failed to reset password');
+      return res.json();
     }
   },
   entities: {
@@ -130,3 +152,5 @@ export const base44 = {
     }
   }
 };
+
+export const apiClient = api;

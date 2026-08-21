@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +86,7 @@ export default function CreateQuiz() {
   useEffect(() => {
     const loadSubjects = async () => {
       try {
-        const quizzes = await base44.entities.Quiz.list();
+        const quizzes = await api.entities.Quiz.list();
         const subjects = [...new Set(quizzes.map(q => q.subject).filter(Boolean))];
         setAvailableSubjects(subjects);
       } catch (e) {
@@ -104,7 +104,7 @@ export default function CreateQuiz() {
 
   const loadQuiz = async () => {
     try {
-      const quiz = await base44.entities.Quiz.get(id);
+      const quiz = await api.entities.Quiz.get(id);
       setTitle(quiz.title || "");
       setSubject(quiz.subject || "");
       setDescription(quiz.description || "");
@@ -122,10 +122,10 @@ export default function CreateQuiz() {
     try {
       const data = { title, description, subject, questions, settings, status };
       if (id) {
-        await base44.entities.Quiz.update(id, data);
+        await api.entities.Quiz.update(id, data);
         return id;
       } else {
-        const created = await base44.entities.Quiz.create(data);
+        const created = await api.entities.Quiz.create(data);
         navigate(`/create-quiz/${created.id}`, { replace: true });
         return created.id;
       }
@@ -167,7 +167,7 @@ export default function CreateQuiz() {
       }));
     }
 
-    const session = await base44.entities.GameSession.create({
+    const session = await api.entities.GameSession.create({
       quiz_id: savedId,
       game_pin: pin,
       status: "lobby",

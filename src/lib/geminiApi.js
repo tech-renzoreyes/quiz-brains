@@ -1,4 +1,4 @@
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 
 export const GEMINI_MODELS = [
   { value: "gemini-3.5-flash", label: "Gemini 3.5 Flash", maxTokens: 65536 },
@@ -23,7 +23,7 @@ export function estimateOutputTokens(questionCount) {
 
 export async function getAISettings() {
   try {
-    const settings = await base44.entities.Settings.list();
+    const settings = await api.entities.Settings.list();
     return settings && settings.length > 0 ? settings[0] : null;
   } catch {
     return null;
@@ -33,9 +33,9 @@ export async function getAISettings() {
 export async function saveAISettings(data) {
   const existing = await getAISettings();
   if (existing) {
-    return await base44.entities.Settings.update(existing.id, data);
+    return await api.entities.Settings.update(existing.id, data);
   }
-  return await base44.entities.Settings.create(data);
+  return await api.entities.Settings.create(data);
 }
 
 function fileToBase64(file) {
