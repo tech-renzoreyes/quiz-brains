@@ -18,11 +18,11 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       '/socket.io': {
-        target: `http://localhost:${backendPort}`,
+        target: `http://127.0.0.1:${backendPort}`,
         ws: true
       },
       '/api': {
-        target: `http://localhost:${backendPort}`
+        target: `http://127.0.0.1:${backendPort}`
       }
     }
   },
