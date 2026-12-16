@@ -42,8 +42,19 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 | **`[REACT-HOOKS-INVARIANTS]`** | **Declaración incondicional de React Hooks.** Declarar `useState`, `useEffect`, `useRef`, `useMemo` siempre en la cima del componente antes de retornos condicionales (`if (loading) return ...`). | Violación de las reglas de hooks de React y errores de renderizado. |
 | **`[ACCORDION-LAYOUT-DISTORTION]`** | **Evitar prop `layout` en acordeones que envuelven grids de tarjetas.** Animar acordeones exclusivamente con `<AnimatePresence>` (`height: 0` ➔ `height: "auto"`, curva cúbica `[0.23, 1, 0.32, 1]`) y `overflow-hidden`. | Distorsión / estiramiento ("efecto rayado") y parpadeos al abrir o cerrar desplegables. |
 | **`[SUBCOMPONENT-SCOPE-HOISTING]`** | **Declarar funciones utilitarias en el ámbito del módulo (top-level).** Si un subcomponente definido en el mismo archivo (ej. `QuizCard`) usa helpers (`formatDate`, etc.), deben estar fuera del componente padre o pasarse por props. | `ReferenceError` en tiempo de ejecución que provoca pantalla en blanco en React. |
+| **`[PORT-DETECTION-DUALSTACK]`** | **Detección exhaustiva de puertos en Windows (IPv4 + IPv6 + connect).** Probar conexión activa (`net.connect`) a `127.0.0.1`, `::1` y `localhost`, más `listen({ exclusive: true })` en `127.0.0.1`, `::1` y `0.0.0.0`. Vite debe usar `--strictPort` y Cloudflare apuntar a `127.0.0.1`. | Falsos positivos de puertos libres en Windows dual-stack, enrutando Cloudflare a otro proyecto local sin `allowedHosts`. |
 
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
+
+### [TEMP-2026-09-23-01] Detección Robusta de Puertos Dual-Stack y Enrutamiento Unívoco de Cloudflare
+- **Archivos:** `dev.js`, `vite.config.js`
+- **Detalle:** Se rediseñó `findOpenPort` para verificar disponibilidad en `127.0.0.1`, `::1` (IPv6), `0.0.0.0` y `localhost` mediante sondeo de conexión (`net.connect`) y enlace exclusivo (`listen({ exclusive: true })`). Se forzó a Vite a operar con `--strictPort` y `--host 0.0.0.0`, y a Cloudflare a enrutar inequívocamente a `http://127.0.0.1:${frontendPort}`, resolviendo el bloqueo por host no permitido (`Blocked request`) causado por colisión silenciosa con proyectos externos en Windows.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
+
+### [TEMP-2026-08-21-06] Generador Inteligente de Examen General y Repaso (Zero AI Cost)
+- **Archivos:** `src/lib/examGenerator.js`, `src/components/quiz/GeneralExamDialog.jsx`, `src/pages/Dashboard.jsx`
+- **Detalle:** Se implementó el motor de compilación de exámenes generales a partir de quizzes y módulos anteriores sin consumo de IA. Incluye: algoritmo de cuota mínima garantizada por quiz seleccionado, análisis de historial de sesiones previas para priorizar preguntas con mayor tasa de error y mayor tiempo de demora/vacilación de los estudiantes, soporte de selección por módulo en 1 clic, opciones completas de configuración de partida (barajado de preguntas, barajado de respuestas, límite de tiempo, podio, música de fondo y volumen) y acciones directas de guardado en librería o lanzamiento en vivo.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
 
 ### [TEMP-2026-08-21-05] Registro y Visualización Automática de Marcas de Tiempo (created_at / updated_at)
 - **Archivos:** `server/server.js`, `src/pages/Dashboard.jsx`, `src/pages/CreateQuiz.jsx`

@@ -29,7 +29,8 @@ import {
   CheckSquare,
   Square,
   X,
-  Check
+  Check,
+  GraduationCap
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { generateGameReport } from "@/lib/reports";
@@ -37,6 +38,7 @@ import AISettingsDialog from "@/components/settings/AISettingsDialog";
 import ProfileDialog from "@/components/ProfileDialog";
 import CategoryManagerDialog, { getTheme } from "@/components/quiz/CategoryManagerDialog";
 import MoveQuizDialog from "@/components/quiz/MoveQuizDialog";
+import GeneralExamDialog from "@/components/quiz/GeneralExamDialog";
 
 function formatDate(ms) {
   if (!ms) return "Fecha desconocida";
@@ -75,6 +77,10 @@ export default function Dashboard() {
   const [selectedQuizIds, setSelectedQuizIds] = useState([]);
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [movingQuizIds, setMovingQuizIds] = useState([]);
+
+  // General Exam Dialog State
+  const [generalExamOpen, setGeneralExamOpen] = useState(false);
+  const [generalExamInitialIds, setGeneralExamInitialIds] = useState([]);
 
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
@@ -287,11 +293,26 @@ export default function Dashboard() {
             <Button
               variant="outline"
               size="sm"
-              className="border-white/15 text-white/90 hover:bg-white/10 rounded-xl h-9 hidden sm:flex items-center gap-1.5 text-xs font-bold"
+              className="border-purple-500/40 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 hover:text-white rounded-xl h-9 flex items-center gap-1.5 text-xs font-bold shadow-sm px-2.5 sm:px-3"
+              onClick={() => {
+                setGeneralExamInitialIds([]);
+                setGeneralExamOpen(true);
+              }}
+              title="Generar Examen General de Quizzes Anteriores (Sin IA)"
+            >
+              <GraduationCap className="w-4 h-4 text-purple-300" />
+              <span className="hidden md:inline">Examen General</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-white/15 text-white/90 hover:bg-white/10 rounded-xl h-9 flex items-center gap-1.5 text-xs font-bold px-2.5 sm:px-3"
               onClick={() => setCategoryManagerOpen(true)}
               title="Organizar Clases y Módulos"
             >
-              <BookOpen className="w-3.5 h-3.5 text-purple-400" /> Clases y Módulos
+              <BookOpen className="w-3.5 h-3.5 text-purple-400" />
+              <span className="hidden md:inline">Clases y Módulos</span>
             </Button>
 
             <Button
@@ -952,6 +973,18 @@ export default function Dashboard() {
 
               <div className="flex items-center gap-2">
                 <Button
+                  onClick={() => {
+                    setGeneralExamInitialIds([...selectedQuizIds]);
+                    setGeneralExamOpen(true);
+                  }}
+                  size="sm"
+                  className="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-xl text-xs h-9 px-3.5 shadow-md shadow-emerald-900/30"
+                >
+                  <GraduationCap className="w-3.5 h-3.5 mr-1.5" />
+                  Examen General ({selectedQuizIds.length})
+                </Button>
+
+                <Button
                   onClick={openMoveForSelected}
                   size="sm"
                   className="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-bold rounded-xl text-xs h-9 px-3.5 shadow-md shadow-purple-900/30"
@@ -1000,6 +1033,23 @@ export default function Dashboard() {
         categories={categories}
         onCategoriesChange={(newCats) => setCategories(newCats)}
         quizzes={quizzes}
+      />
+
+      {/* General Exam Dialog */}
+      <GeneralExamDialog
+        open={generalExamOpen}
+        onClose={() => {
+          setGeneralExamOpen(false);
+          setGeneralExamInitialIds([]);
+        }}
+        quizzes={quizzes}
+        categories={categories}
+        history={history}
+        initialSelectedQuizIds={generalExamInitialIds}
+        onSuccess={() => {
+          loadData();
+          setSelectedQuizIds([]);
+        }}
       />
 
       {/* Profile & AI Dialogs */}

@@ -32,6 +32,7 @@ Este archivo es el tablero central de tareas y tickets del proyecto **Quiz Brain
 
 ## ✅ COMPLETADOS RECIENTES (DONE)
 
+- [x] **[TICKET-07]** Generador Inteligente de Examen General / Repaso (Zero AI Cost): Motor analítico (`examGenerator.js`) y modal interactivo (`GeneralExamDialog.jsx`) para compilar exámenes de quizes anteriores con selección por módulo en 1 clic, cuota mínima garantizada por quiz, priorización por tasa de error histórico y tiempo de demora de los alumnos, opciones completas de configuración de juego y guardado/lanzamiento directo.
 - [x] **[TICKET-06]** Desplegables / Acordeones Independientes por Módulo en Librería: Cada módulo cuenta ahora con su propio encabezado colapsable animado con `<AnimatePresence>` (`Dashboard.jsx`), permitiendo colapsar o expandir módulos individuales dentro de cada clase.
 - [x] **[TICKET-05]** Marcas de Tiempo Automáticas (created_at / updated_at): Persistencia y asignación automática en servidor (`server.js`), retrocompatibilidad con quizzes existentes, visualización sutil de fecha de creación y última modificación en `Dashboard.jsx` (`QuizCard`) y en `CreateQuiz.jsx`.
 - [x] **[TICKET-04]** Desacoplamiento de Temas/Módulos y Corrección de Animación de Acordeón: Separación de campos para Clase, Módulo (opcional) y Tema (# de Tema), eliminación de distorsión `scale()` en desplegables de `Dashboard.jsx` adoptando transición suave `AnimatePresence` (`height: auto` a 280ms con curva cúbica suave), y badges temáticos en `QuizCard`.
