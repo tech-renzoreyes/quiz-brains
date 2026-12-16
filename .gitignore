@@ -40,4 +40,5 @@ backup.json
 .claude/
 .impeccable/
 .agents/skills/
-skills-lock.json
+skills-lock.json
+.agents/.state/
