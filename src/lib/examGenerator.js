@@ -293,6 +293,7 @@ export function generateExamQuestions({
 
     // Second pass: distribute remaining quota to pools with highest unselected priority questions
     while (remainingToAllocate > 0) {
+      /** @type {any} */
       let bestPool = null;
       let highestNextScore = -1;
 
@@ -360,6 +361,7 @@ export function generateExamQuestions({
  *
  * @param {Object} options
  * @param {string} options.title
+ * @param {string} [options.description]
  * @param {string} options.courseId
  * @param {string} options.courseName
  * @param {string} options.moduleName

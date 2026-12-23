@@ -38,7 +38,7 @@ export function calculatePoints(isCorrect, timeTaken, timeLimit, streak) {
 }
 
 export function playSound(type) {
-  const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  const audioContext = new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)();
   const oscillator = audioContext.createOscillator();
   const gainNode = audioContext.createGain();
   oscillator.connect(gainNode);

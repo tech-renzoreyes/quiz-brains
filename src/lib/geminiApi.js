@@ -41,7 +41,7 @@ export async function saveAISettings(data) {
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onload = () => resolve(/** @type {string} */ (reader.result).split(",")[1]);
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
@@ -79,9 +79,11 @@ export async function extractTextWithGemini({ apiKey, model, file, maxTokens }) 
   return JSON.parse(text);
 }
 
+/** @param {any} params */
 export async function callGeminiAPI({ apiKey, model, prompt, maxTokens, fileUrls, files }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
+  /** @type {any[]} */
   const parts = [{ text: prompt }];
   if (files && files.length > 0) {
     for (const file of files) {

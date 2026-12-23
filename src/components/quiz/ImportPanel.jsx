@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { api } from "@/api/apiClient";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Upload, Wand2, Loader2, FileText, X, Sparkles, Bot, Calculator } from "lucide-react";
