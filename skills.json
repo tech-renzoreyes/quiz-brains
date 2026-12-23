@@ -1,0 +1,16 @@
+{
+  "repositories": [
+    {
+      "source": "emilkowalski/skills",
+      "description": "Skills de Motion, Animación y Design Engineering (Emil Kowalski)"
+    },
+    {
+      "source": "pbakaus/impeccable",
+      "description": "Skills de Auditoría UI/UX, Diagnóstico Quirúrgico y Pulido (Paul Bakaus)"
+    },
+    {
+      "source": "Leonxlnx/taste-skill",
+      "description": "Skills de Anti-Generic Taste, Brutalism, Minimalist UI y Rediseño Frontend (Leonxlnx)"
+    }
+  ]
+}

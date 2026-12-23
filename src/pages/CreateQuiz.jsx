@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap, Bot } from "lucide-react";
+import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap, Bot, BookOpen, Layers, Hash } from "lucide-react";
 import QuestionEditor from "@/components/quiz/QuestionEditor";
 import ImportPanel from "@/components/quiz/ImportPanel";
+import CategoryManagerDialog from "@/components/quiz/CategoryManagerDialog";
 import { generateGamePin, MUSIC_TRACKS } from "@/lib/gameUtils";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";
 
@@ -32,9 +33,19 @@ export default function CreateQuiz() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [title, setTitle] = useState("");
-  const [subject, setSubject] = useState("");
+  const [courseId, setCourseId] = useState("");
+  const [courseName, setCourseName] = useState("");
+  const [moduleName, setModuleName] = useState("");
+  const [topicName, setTopicName] = useState("");
   const [description, setDescription] = useState("");
+  const [createdAt, setCreatedAt] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [questions, setQuestions] = useState([createEmptyQuestion()]);
+  const [categories, setCategories] = useState([]);
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [quickNewModule, setQuickNewModule] = useState(false);
+  const [newModuleInput, setNewModuleInput] = useState("");
+
   const [settings, setSettings] = useState({
     default_time_limit: 20,
     shuffle_questions: false,
@@ -48,9 +59,7 @@ export default function CreateQuiz() {
   const [saving, setSaving] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(!!id);
-  const [activeTab, setActiveTab] = useState("questions");
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
-  const [availableSubjects, setAvailableSubjects] = useState([]);
   
   const previewAudioRef = useRef(null);
   const previewTimeoutRef = useRef(null);
@@ -80,21 +89,18 @@ export default function CreateQuiz() {
   };
 
   useEffect(() => {
+    loadCategories();
     if (id) loadQuiz();
   }, [id]);
 
-  useEffect(() => {
-    const loadSubjects = async () => {
-      try {
-        const quizzes = await base44.entities.Quiz.list();
-        const subjects = [...new Set(quizzes.map(q => q.subject).filter(Boolean))];
-        setAvailableSubjects(subjects);
-      } catch (e) {
-        console.error("Error loading subjects:", e);
-      }
-    };
-    loadSubjects();
-  }, []);
+  const loadCategories = async () => {
+    try {
+      const cats = await api.entities.Category.list();
+      setCategories(cats || []);
+    } catch (e) {
+      console.error("Error loading categories:", e);
+    }
+  };
 
   useEffect(() => {
     if (searchParams.get("launch") === "true" && id && !loading) {
@@ -102,12 +108,26 @@ export default function CreateQuiz() {
     }
   }, [loading, searchParams, id]);
 
+  const formatDate = (ms) => {
+    if (!ms) return "";
+    return new Date(ms).toLocaleString('es-PE', { 
+      timeZone: 'America/Lima', 
+      dateStyle: 'medium', 
+      timeStyle: 'short' 
+    });
+  };
+
   const loadQuiz = async () => {
     try {
-      const quiz = await base44.entities.Quiz.get(id);
+      const quiz = await api.entities.Quiz.get(id);
       setTitle(quiz.title || "");
-      setSubject(quiz.subject || "");
+      setCourseId(quiz.course_id || "");
+      setCourseName(quiz.course_name || quiz.subject || "");
+      setModuleName(quiz.module_name || "");
+      setTopicName(quiz.topic_name || "");
       setDescription(quiz.description || "");
+      setCreatedAt(quiz.created_at || (Number(quiz.id) > 1000000000 ? Number(quiz.id) : null));
+      setUpdatedAt(quiz.updated_at || null);
       setQuestions(quiz.questions?.length ? quiz.questions : [createEmptyQuestion()]);
       if (quiz.settings) setSettings({ ...settings, ...quiz.settings });
     } catch (e) {
@@ -120,12 +140,26 @@ export default function CreateQuiz() {
   const handleSave = async (status = "draft") => {
     setSaving(true);
     try {
-      const data = { title, description, subject, questions, settings, status };
+      const data = { 
+        title, 
+        description, 
+        subject: courseName || "General",
+        course_id: courseId,
+        course_name: courseName || "General",
+        module_name: moduleName === "none" ? "" : (moduleName || ""),
+        topic_name: topicName || "",
+        questions, 
+        settings, 
+        status 
+      };
       if (id) {
-        await base44.entities.Quiz.update(id, data);
+        const updated = await api.entities.Quiz.update(id, data);
+        setUpdatedAt(updated.updated_at || Date.now());
         return id;
       } else {
-        const created = await base44.entities.Quiz.create(data);
+        const created = await api.entities.Quiz.create(data);
+        setCreatedAt(created.created_at || Date.now());
+        setUpdatedAt(created.updated_at || Date.now());
         navigate(`/create-quiz/${created.id}`, { replace: true });
         return created.id;
       }
@@ -151,6 +185,62 @@ export default function CreateQuiz() {
     if (!title && detectedTitle) setTitle(detectedTitle);
   };
 
+  const handleSelectCourse = (selectedId) => {
+    if (selectedId === "__new__") {
+      setCategoryManagerOpen(true);
+      return;
+    }
+    if (selectedId === "__general__" || !selectedId) {
+      setCourseId("");
+      setCourseName("General");
+      setModuleName("");
+      return;
+    }
+    if (selectedId === "__custom__") {
+      return;
+    }
+    setCourseId(selectedId);
+    const cat = categories.find(c => c.id === selectedId);
+    if (cat) {
+      setCourseName(cat.name);
+      if (cat.modules && cat.modules.length > 0 && !cat.modules.includes(moduleName)) {
+        setModuleName(cat.modules[0]);
+      } else if (!moduleName) {
+        setModuleName("");
+      }
+    } else {
+      setCourseName("");
+      setModuleName("");
+    }
+  };
+
+  const handleQuickAddModule = async () => {
+    const trimmed = newModuleInput.trim();
+    if (!trimmed || !courseId) return;
+
+    const currentCat = categories.find(c => c.id === courseId);
+    if (!currentCat) return;
+
+    const existingModules = Array.isArray(currentCat.modules) ? currentCat.modules : [];
+    if (!existingModules.includes(trimmed)) {
+      const updatedModules = [...existingModules, trimmed];
+      try {
+        const updatedCat = await api.entities.Category.update(courseId, {
+          ...currentCat,
+          modules: updatedModules
+        });
+        setCategories(categories.map(c => c.id === courseId ? updatedCat : c));
+        setModuleName(trimmed);
+      } catch (err) {
+        console.error("Error guardando nuevo módulo:", err);
+      }
+    } else {
+      setModuleName(trimmed);
+    }
+    setNewModuleInput("");
+    setQuickNewModule(false);
+  };
+
   const handleLaunchGame = async () => {
     const savedId = await handleSave("published");
     if (!savedId) return;
@@ -167,7 +257,7 @@ export default function CreateQuiz() {
       }));
     }
 
-    const session = await base44.entities.GameSession.create({
+    const session = await api.entities.GameSession.create({
       quiz_id: savedId,
       game_pin: pin,
       status: "lobby",
@@ -191,6 +281,9 @@ export default function CreateQuiz() {
     if (questions.length <= 1) return;
     setQuestions(questions.filter((_, i) => i !== index));
   };
+
+  const activeCategory = categories.find(c => c.id === courseId);
+  const availableModules = activeCategory && Array.isArray(activeCategory.modules) ? activeCategory.modules : [];
 
   if (loading) {
     return (
@@ -233,42 +326,188 @@ export default function CreateQuiz() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-6">
-        {/* Title Section */}
-        <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 p-5 mb-6">
+        {/* Title & Category Metadata Card */}
+        <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 p-5 mb-6 space-y-4">
           <Textarea
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Título del Quiz"
-            className="text-2xl font-black bg-transparent border-0 text-white placeholder:text-white/30 focus-visible:ring-0 p-0 mb-2 resize-none overflow-hidden"
+            placeholder="Título del Quiz..."
+            className="text-2xl font-black bg-transparent border-0 text-white placeholder:text-white/30 focus-visible:ring-0 p-0 resize-none overflow-hidden"
             rows={1}
             onInput={(e) => {
               e.target.style.height = "auto";
               e.target.style.height = e.target.scrollHeight + "px";
             }}
           />
-          <div className="flex gap-4 mt-2">
-            <div className="flex flex-col">
-              <Input
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                list="subjects-list"
-                placeholder="Temática / Curso (Ej: Historia)"
-                className="bg-transparent border-0 border-b border-white/20 text-white/80 placeholder:text-white/30 focus-visible:ring-0 focus-visible:border-white/50 p-0 rounded-none h-8 max-w-[200px]"
-              />
-              <datalist id="subjects-list">
-                {availableSubjects.map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
+
+          {/* Categorization Pickers (Course, Module, Topic, Description) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-white/10">
+            {/* Course Selector */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-white/70 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 text-blue-400" /> Clase / Curso
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCategoryManagerOpen(true)}
+                  className="text-purple-400 hover:text-purple-300 text-[11px] font-normal underline"
+                >
+                  Gestionar
+                </button>
+              </label>
+              <Select 
+                value={courseId || (categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) ? categories.find(c => c.name.toLowerCase() === courseName.toLowerCase())?.id : (courseName && courseName !== "General" ? "__custom__" : "__general__"))} 
+                onValueChange={handleSelectCourse}
+              >
+                <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs">
+                  <SelectValue placeholder="Seleccionar Clase / Curso..." />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-white/10 text-white">
+                  <SelectItem value="__general__" className="text-xs text-white/70">
+                    📁 General (Sin Clase)
+                  </SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id} className="text-xs">
+                      <span className="mr-2">{cat.icon || "📚"}</span>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                  {courseName && !categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) && courseName !== "General" && (
+                    <SelectItem value="__custom__" className="text-xs text-blue-300">
+                      📖 {courseName} (Personalizado)
+                    </SelectItem>
+                  )}
+                  <SelectItem value="__new__" className="text-xs text-purple-400 font-bold border-t border-white/10 mt-1">
+                    <Plus className="w-3 h-3 inline mr-1" /> + Crear Nueva Clase...
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <Textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descripción opcional..."
-              className="bg-transparent border-0 text-white/60 placeholder:text-white/20 focus-visible:ring-0 p-0 min-h-0 resize-none flex-1"
-              rows={1}
-            />
+
+            {/* Module / Unit Selector (Optional) */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-white/70 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-purple-400" /> Módulo (Opcional)
+                </span>
+                {courseId && !quickNewModule && (
+                  <button
+                    type="button"
+                    onClick={() => setQuickNewModule(true)}
+                    className="text-purple-400 hover:text-purple-300 text-[11px] font-normal underline"
+                  >
+                    + Nuevo
+                  </button>
+                )}
+              </label>
+
+              {quickNewModule ? (
+                <div className="flex gap-1.5">
+                  <Input
+                    value={newModuleInput}
+                    onChange={(e) => setNewModuleInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleQuickAddModule();
+                      }
+                    }}
+                    placeholder="Nuevo módulo..."
+                    className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
+                    autoFocus
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleQuickAddModule}
+                    className="bg-purple-600 hover:bg-purple-500 text-white rounded-xl h-10 px-2.5 text-xs shrink-0"
+                  >
+                    Añadir
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setQuickNewModule(false)}
+                    className="text-white/50 hover:text-white rounded-xl h-10 px-2 text-xs shrink-0"
+                  >
+                    ✕
+                  </Button>
+                </div>
+              ) : (
+                <Select 
+                  value={moduleName || "none"} 
+                  onValueChange={(val) => {
+                    if (val === "__new_mod__") {
+                      setQuickNewModule(true);
+                    } else if (val === "none") {
+                      setModuleName("");
+                    } else {
+                      setModuleName(val);
+                    }
+                  }}
+                  disabled={!courseId && availableModules.length === 0}
+                >
+                  <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs disabled:opacity-40">
+                    <SelectValue placeholder={courseId ? "Sin Módulo" : "Elige clase"} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-slate-900 border-white/10 text-white">
+                    <SelectItem value="none" className="text-xs text-white/70 italic">
+                      Sin Módulo (Directo a Clase)
+                    </SelectItem>
+                    {availableModules.map((mod, i) => (
+                      <SelectItem key={i} value={mod} className="text-xs">
+                        {mod}
+                      </SelectItem>
+                    ))}
+                    {courseId && (
+                      <SelectItem value="__new_mod__" className="text-xs text-purple-400 font-bold border-t border-white/10 mt-1">
+                        <Plus className="w-3 h-3 inline mr-1" /> + Agregar Nuevo Módulo...
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+
+            {/* Topic / Topic Number Input */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-white/70 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Hash className="w-3.5 h-3.5 text-emerald-400" /> Tema o # de Tema
+                </span>
+                <span className="text-[10px] text-white/40 font-normal">Opcional</span>
+              </label>
+              <Input
+                value={topicName}
+                onChange={(e) => setTopicName(e.target.value)}
+                placeholder="Ej: Tema 1: La Célula"
+                className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
+              />
+            </div>
+
+            {/* Description */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-white/70 block">Descripción opcional</label>
+              <Input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Ej: Repaso quincenal..."
+                className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
+              />
+            </div>
           </div>
+
+          {/* Creation & Edit Timestamps */}
+          {createdAt && (
+            <div className="flex items-center justify-between text-[11px] text-white/40 pt-2 border-t border-white/5 font-medium">
+              <span>🕒 Creado: {formatDate(createdAt)}</span>
+              {updatedAt && (updatedAt - createdAt > 60000) && (
+                <span className="text-purple-300/80">✏️ Última modificación: {formatDate(updatedAt)}</span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Settings Panel */}
@@ -317,19 +556,7 @@ export default function CreateQuiz() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <label className="text-white/70 text-sm">Nivel de dificultad (IA)</label>
-                <Select value={settings.ai_difficulty || 'medio'} onValueChange={(v) => {
-                  setSettings({ ...settings, ai_difficulty: v });
-                }}>
-                  <SelectTrigger className="bg-white/10 border-white/20 text-white"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="facil">Fácil</SelectItem>
-                    <SelectItem value="medio">Medio (Por defecto)</SelectItem>
-                    <SelectItem value="dificil">Difícil</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+
               {[
                 { key: "manual_progression", label: "Manual (Tú controlas)" },
                 { key: "shuffle_questions", label: "Mezclar preguntas" },
@@ -374,6 +601,20 @@ export default function CreateQuiz() {
           <Plus className="w-5 h-5 mr-2" /> Agregar Pregunta
         </Button>
       </main>
+
+      <CategoryManagerDialog
+        open={categoryManagerOpen}
+        onClose={() => setCategoryManagerOpen(false)}
+        categories={categories}
+        onCategoriesChange={(newCats) => {
+          setCategories(newCats);
+          if (newCats.length > 0 && !courseId) {
+            setCourseId(newCats[newCats.length - 1].id);
+            setCourseName(newCats[newCats.length - 1].name);
+          }
+        }}
+        quizzes={[]}
+      />
 
       <AISettingsDialog open={aiSettingsOpen} onClose={() => setAiSettingsOpen(false)} />
       <audio ref={previewAudioRef} />

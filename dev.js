@@ -1,24 +1,66 @@
-import { spawn } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
 import net from 'net';
+
+function checkCanConnect(port, host) {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    socket.setTimeout(200);
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('timeout', () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.once('error', () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.connect(port, host);
+  });
+}
+
+function checkCanListen(port, host) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once('error', () => resolve(false));
+    server.once('listening', () => {
+      server.close(() => resolve(true));
+    });
+    try {
+      server.listen({ port, host, exclusive: true });
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+async function isPortFree(port) {
+  // 1. Probar si algún proceso activo ya responde en localhost/IPv4/IPv6
+  for (const host of ['127.0.0.1', '::1', 'localhost']) {
+    const connected = await checkCanConnect(port, host);
+    if (connected) return false;
+  }
+  // 2. Probar si podemos vincular un servidor de forma exclusiva en todas las interfaces
+  for (const host of ['127.0.0.1', '::1', '0.0.0.0']) {
+    const canListen = await checkCanListen(port, host);
+    if (!canListen) return false;
+  }
+  return true;
+}
 
 async function findOpenPort(startPort) {
   let port = startPort;
-  while (true) {
-    const isAvailable = await new Promise((resolve) => {
-      const server = net.createServer();
-      server.listen(port, () => {
-        server.once('close', () => resolve(true));
-        server.close();
-      });
-      server.on('error', () => resolve(false));
-    });
-    if (isAvailable) return port;
+  while (!(await isPortFree(port))) {
+    console.log(`⚠️  Puerto ${port} ocupado, saltando al puerto ${port + 1}...`);
     port++;
   }
+  return port;
 }
 
 async function start() {
-  // Encontrar puertos dinámicos disponibles
+  // Encontrar puertos dinámicos disponibles de forma exhaustiva (IPv4 + IPv6)
   const backendPort = await findOpenPort(3001);
   const frontendPort = await findOpenPort(5173);
 
@@ -32,20 +74,20 @@ async function start() {
 
   // Ejecutar el backend (Node)
   const backend = spawn('node', ['server/server.js'], {
-    env: { ...process.env, PORT: backendPort },
+    env: { ...process.env, PORT: backendPort.toString() },
     stdio: 'inherit',
     shell: true
   });
 
-  // Ejecutar el frontend (Vite)
-  const frontend = spawn('npx', ['vite', '--host', '--port', frontendPort.toString()], {
-    env: { ...process.env, BACKEND_PORT: backendPort },
+  // Ejecutar el frontend (Vite) con --strictPort para evitar desincronización con Cloudflare
+  const frontend = spawn('npx', ['vite', '--host', '0.0.0.0', '--port', frontendPort.toString(), '--strictPort'], {
+    env: { ...process.env, BACKEND_PORT: backendPort.toString() },
     stdio: 'inherit',
     shell: true
   });
 
-  // Ejecutar Cloudflared
-  const cloudflare = spawn('npx', ['cloudflared', 'tunnel', '--url', `http://localhost:${frontendPort}`], {
+  // Ejecutar Cloudflared apuntando explícitamente a 127.0.0.1 (evita ambigüedades de DNS de localhost en Windows)
+  const cloudflare = spawn('npx', ['cloudflared', 'tunnel', '--url', `http://127.0.0.1:${frontendPort}`], {
     shell: true
   });
 
@@ -61,12 +103,12 @@ async function start() {
     }
   });
 
-  // Cerrar procesos hijos si se cierra este script
+  // Cerrar procesos hijos de forma síncrona si se cierra este script
   const killProc = (child) => {
     if (!child || !child.pid) return;
     if (process.platform === 'win32') {
       try {
-        spawn('taskkill', ['/pid', child.pid.toString(), '/T', '/F']);
+        spawnSync('taskkill', ['/pid', child.pid.toString(), '/T', '/F']);
       } catch (e) {}
     } else {
       try {
@@ -75,11 +117,14 @@ async function start() {
     }
   };
 
+  let isCleaningUp = false;
   const cleanup = () => {
+    if (isCleaningUp) return;
+    isCleaningUp = true;
     killProc(backend);
     killProc(frontend);
     killProc(cloudflare);
-    setTimeout(() => process.exit(), 300);
+    process.exit(0);
   };
 
   process.on('SIGINT', cleanup);

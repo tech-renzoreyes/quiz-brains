@@ -29,6 +29,7 @@ function DialogClose({
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
+/** @param {any} props */
 function DialogOverlay({
   className,
   ...props
@@ -44,6 +45,7 @@ function DialogOverlay({
   );
 }
 
+/** @param {any} props */
 function DialogContent({
   className,
   children,
@@ -74,6 +76,7 @@ function DialogContent({
   );
 }
 
+/** @param {any} props */
 function DialogHeader({
   className,
   ...props
@@ -86,6 +89,7 @@ function DialogHeader({
   );
 }
 
+/** @param {any} props */
 function DialogFooter({
   className,
   showCloseButton = false,
@@ -110,6 +114,7 @@ function DialogFooter({
   );
 }
 
+/** @param {any} props */
 function DialogTitle({
   className,
   ...props
@@ -122,6 +127,7 @@ function DialogTitle({
   );
 }
 
+/** @param {any} props */
 function DialogDescription({
   className,
   ...props

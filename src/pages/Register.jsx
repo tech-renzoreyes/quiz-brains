@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { api } from "@/api/apiClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Zap, UserPlus, AlertCircle } from "lucide-react";
@@ -19,7 +19,7 @@ export default function Register() {
     setLoading(true);
     setError("");
     try {
-      await base44.auth.register(name, email, password);
+      await api.auth.register(name, email, password);
       navigate("/docente");
     } catch (err) {
       setError(err.message);

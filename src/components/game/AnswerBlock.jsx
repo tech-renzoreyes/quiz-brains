@@ -9,6 +9,7 @@ const iconMap = {
   square: Square,
 };
 
+/** @param {any} props */
 export default function AnswerBlock({ index, text, onClick, disabled, selected, showResult, isCorrect }) {
   const color = ANSWER_COLORS[index];
   const Icon = iconMap[color.icon];

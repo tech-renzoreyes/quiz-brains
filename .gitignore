@@ -29,8 +29,16 @@ dist-ssr
 
 .env
 .vite
-base44/.app.jsonc
+
 
 # Database and Backups
 server/db.json
 backup.json
+
+# AI Assistant & Skills
+.gemini/
+.claude/
+.impeccable/
+.agents/skills/
+skills-lock.json
+.agents/.state/
