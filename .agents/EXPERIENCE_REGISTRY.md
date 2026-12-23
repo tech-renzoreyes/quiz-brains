@@ -46,6 +46,11 @@ Este documento es de **lectura obligatoria inmediata** para todo agente de IA qu
 
 ## ⏳ REGISTRO TEMPORAL (EN VALIDACIÓN)
 
+### [TEMP-2026-12-23-01] Archivos de Código bajo 400 Líneas sin Cambiar el Comportamiento
+- **Archivos:** `src/pages/`, `src/components/quiz/`, `src/components/dashboard/`, `src/components/game/`, `src/lib/`, `server/`
+- **Detalle:** Se partieron 8 archivos en módulos hermanos conservando sus exportaciones. Las pantallas de `HostGame.jsx` y `PlayerJoin.jsx` se extrajeron como funciones de render (`hostScreens.jsx`, `playerEntryScreens.jsx`, `playerRoundScreens.jsx`) y no como componentes: convertirlas en componentes las remonta en cada fase y repite sus animaciones de entrada.
+- **Estado:** `EN VALIDACIÓN` *(Pendiente de confirmación del usuario)*.
+
 ### [TEMP-2026-09-23-01] Detección Robusta de Puertos Dual-Stack y Enrutamiento Unívoco de Cloudflare
 - **Archivos:** `dev.js`, `vite.config.js`
 - **Detalle:** Se rediseñó `findOpenPort` para verificar disponibilidad en `127.0.0.1`, `::1` (IPv6), `0.0.0.0` y `localhost` mediante sondeo de conexión (`net.connect`) y enlace exclusivo (`listen({ exclusive: true })`). Se forzó a Vite a operar con `--strictPort` y `--host 0.0.0.0`, y a Cloudflare a enrutar inequívocamente a `http://127.0.0.1:${frontendPort}`, resolviendo el bloqueo por host no permitido (`Blocked request`) causado por colisión silenciosa con proyectos externos en Windows.

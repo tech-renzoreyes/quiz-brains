@@ -40,11 +40,14 @@ npm run skills:install
 - `src/`: Frontend application source (React + Tailwind + Lucide).
 - `src/pages/`: Core application views (`Dashboard.jsx`, `CreateQuiz.jsx`, `HostGame.jsx`, `PlayerJoin.jsx`, `Login.jsx`, `Register.jsx`).
 - `src/components/quiz/`: Quiz editor components (`ImportPanel.jsx`, `QuestionEditor.jsx`).
+- `src/components/quiz/exam/`: Steps and cards of the general exam dialog (`GeneralExamDialog.jsx`).
+- `src/components/dashboard/`: Sections of the teacher library (`Dashboard.jsx`).
 - `src/components/game/`: Live game components (`AnswerBlock.jsx`, `CountdownTimer.jsx`, `Leaderboard.jsx`, `Podium.jsx`, `QRDisplay.jsx`, `StartCountdown.jsx`).
 - `src/components/settings/`: AI configuration modal (`AISettingsDialog.jsx`).
 - `src/lib/`: Core utilities (`geminiApi.js`, `gameUtils.js`, `socket.js`, `reports/gameReport.js`, `reports/playerReport.js`).
 - `src/api/`: REST API client communicating with backend (`apiClient.js`).
 - `server/`: Backend server (`server.js`, `db.json`).
+- `server/gameEngineLoop.js`, `server/pdfRoutes.js`: Live game loop and PDF endpoint, registered by `server.js`.
 - `dev.js`: Integrated development runner (Backend + Vite Frontend + Cloudflare Tunnel).
 - `skills.json`: Declarative AI skills repositories configuration.
 - `scripts/install-skills.js`: Automated skill installation and synchronization script.

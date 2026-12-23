@@ -9,24 +9,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Edit2, Layers, BookOpen, Check, X, FolderPlus } from "lucide-react";
+import { Plus, Layers, Check, X, FolderPlus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "@/api/apiClient";
+import CategoryList from "@/components/quiz/CategoryList";
+import { PRESET_EMOJIS, COLOR_THEMES, getTheme } from "@/components/quiz/categoryThemes";
 
-export const PRESET_EMOJIS = ["🧬", "📐", "📚", "💻", "🔬", "🎨", "🌍", "⚡", "🏛️", "🧪", "🚀", "💡", "📖", "🎯", "🤖", "🌿"];
-
-export const COLOR_THEMES = [
-  { id: "purple", label: "Púrpura", bg: "bg-purple-500/20", border: "border-purple-500/40", text: "text-purple-300", badge: "bg-purple-500 text-white" },
-  { id: "blue", label: "Azul", bg: "bg-blue-500/20", border: "border-blue-500/40", text: "text-blue-300", badge: "bg-blue-500 text-white" },
-  { id: "emerald", label: "Esmeralda", bg: "bg-emerald-500/20", border: "border-emerald-500/40", text: "text-emerald-300", badge: "bg-emerald-500 text-white" },
-  { id: "amber", label: "Ámbar", bg: "bg-amber-500/20", border: "border-amber-500/40", text: "text-amber-300", badge: "bg-amber-500 text-white" },
-  { id: "rose", label: "Rosa", bg: "bg-rose-500/20", border: "border-rose-500/40", text: "text-rose-300", badge: "bg-rose-500 text-white" },
-  { id: "cyan", label: "Cian", bg: "bg-cyan-500/20", border: "border-cyan-500/40", text: "text-cyan-300", badge: "bg-cyan-500 text-white" },
-];
-
-export function getTheme(themeId) {
-  return COLOR_THEMES.find(t => t.id === themeId) || COLOR_THEMES[0];
-}
+export { PRESET_EMOJIS, COLOR_THEMES, getTheme };
 
 export default function CategoryManagerDialog({ open, onClose, categories = [], onCategoriesChange, quizzes = [] }) {
   const [editingId, setEditingId] = useState(null);
@@ -329,91 +318,14 @@ export default function CategoryManagerDialog({ open, onClose, categories = [], 
           </AnimatePresence>
 
           {/* List of existing classes */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white/40">
-              Clases y Cursos Registrados ({categories.length})
-            </h4>
-
-            {categories.length === 0 ? (
-              <div className="text-center py-10 border border-dashed border-white/10 rounded-2xl bg-white/[0.02]">
-                <BookOpen className="w-8 h-8 text-white/20 mx-auto mb-2" />
-                <p className="text-white/60 text-sm font-medium">No has creado clases personalizadas aún</p>
-                <p className="text-white/40 text-xs mt-1">Crea tu primera clase para organizar tus quizzes por cursos y temas.</p>
-                {!isCreating && (
-                  <Button
-                    onClick={handleStartCreate}
-                    size="sm"
-                    className="mt-4 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs"
-                  >
-                    <Plus className="w-3.5 h-3.5 mr-1" /> Crear Primera Clase
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3">
-                {categories.map((cat) => {
-                  const theme = getTheme(cat.color);
-                  const quizCount = getQuizCountForCategory(cat);
-                  const modList = Array.isArray(cat.modules) ? cat.modules : [];
-
-                  return (
-                    <motion.div
-                      key={cat.id}
-                      layout
-                      className={`p-4 rounded-xl border transition-all ${theme.bg} ${theme.border} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
-                    >
-                      <div className="space-y-1.5 flex-1 min-w-0">
-                        <div className="flex items-center gap-2.5">
-                          <span className="text-2xl">{cat.icon || "📚"}</span>
-                          <h5 className="font-bold text-white text-base truncate">{cat.name}</h5>
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/80 font-bold tabular-nums">
-                            {quizCount} quiz{quizCount === 1 ? "" : "zes"}
-                          </span>
-                        </div>
-
-                        {modList.length > 0 ? (
-                          <div className="flex flex-wrap gap-1 items-center pt-1">
-                            <span className="text-white/40 text-[11px] mr-1">Módulos:</span>
-                            {modList.map((mod, i) => (
-                              <span
-                                key={i}
-                                className="inline-block bg-black/20 text-white/80 text-[11px] px-2 py-0.5 rounded-md border border-white/5 truncate max-w-[150px]"
-                              >
-                                {mod}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-white/40 text-xs italic">Sin módulos definidos (los quizzes se agruparán en General)</p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1 self-end sm:self-center shrink-0">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => handleStartEdit(cat)}
-                          className="w-8 h-8 rounded-lg text-white/60 hover:text-white hover:bg-white/10"
-                          title="Editar clase"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => handleDelete(cat.id)}
-                          className="w-8 h-8 rounded-lg text-white/40 hover:text-rose-400 hover:bg-rose-500/10"
-                          title="Eliminar clase"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <CategoryList
+            categories={categories}
+            isCreating={isCreating}
+            onStartCreate={handleStartCreate}
+            onStartEdit={handleStartEdit}
+            onDelete={handleDelete}
+            getQuizCount={getQuizCountForCategory}
+          />
         </div>
 
         <DialogFooter className="p-4 border-t border-white/10 bg-slate-900/50 shrink-0">

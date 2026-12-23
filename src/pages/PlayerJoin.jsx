@@ -1,17 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
 import { api } from "@/api/apiClient";
 import { useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
-import { Zap, Loader2, LogIn, Flame, Trophy, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Flame } from "lucide-react";
 import { AVATARS, generatePlayerId, calculatePoints, playSound, MUSIC_TRACKS } from "@/lib/gameUtils";
 import AnswerBlock from "@/components/game/AnswerBlock";
 import PlayerTimer from "@/components/game/PlayerTimer";
-import Podium from "@/components/game/Podium";
 import StartCountdown from "@/components/game/StartCountdown";
-import Leaderboard from "@/components/game/Leaderboard";
-import { generatePlayerIndividualReport } from "@/lib/reports";
+import { renderPinScreen, renderAvatarScreen } from "@/components/game/playerEntryScreens";
+import { renderAnsweredScreen, renderResultScreen, renderFinishedScreen } from "@/components/game/playerRoundScreens";
 
 export default function PlayerJoin() {
   const [searchParams] = useSearchParams();
@@ -252,79 +249,12 @@ export default function PlayerJoin() {
   const renderContent = () => {
     // PIN Entry
     if (step === "pin") {
-      return (
-        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center px-4">
-          <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-orange-500/30">
-              <Zap className="w-8 h-8 text-white" />
-            </div>
-            <h1 className="text-4xl font-black text-white">Quiz Brains</h1>
-          </motion.div>
-
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="w-full max-w-sm space-y-4">
-            <Input
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder="PIN del juego"
-              className="text-center text-3xl font-black tracking-[0.3em] h-16 rounded-2xl bg-white border-0 text-gray-900 placeholder:text-gray-300 placeholder:tracking-normal placeholder:text-lg shadow-xl"
-              maxLength={6}
-              inputMode="numeric"
-              onKeyDown={(e) => e.key === "Enter" && pin.length === 6 && findSession()}
-            />
-            {error && <p className="text-red-400 text-center text-sm font-semibold">{error}</p>}
-            <Button
-              className="w-full h-14 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-black text-lg rounded-2xl shadow-lg shadow-green-500/30 hover:scale-[1.02] transition-transform"
-              onClick={() => findSession()}
-              disabled={pin.length !== 6 || joining}
-            >
-              {joining ? <Loader2 className="w-5 h-5 animate-spin" /> : <><LogIn className="w-5 h-5 mr-2" /> Entrar</>}
-            </Button>
-          </motion.div>
-        </div>
-      );
+      return renderPinScreen({ pin, setPin, error, joining, findSession });
     }
 
     // Avatar Selection
     if (step === "avatar") {
-      return (
-        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center px-4">
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-center mb-6">
-            <div className="text-6xl mb-3">{avatar}</div>
-            <h2 className="text-2xl font-black text-white">Elige tu avatar</h2>
-          </motion.div>
-
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 sm:gap-3 mb-6 max-w-sm w-full">
-            {AVATARS.map((a) => (
-              <button
-                key={a}
-                onClick={() => setAvatar(a)}
-                className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl transition-all ${avatar === a ? "bg-white/30 scale-110 ring-2 ring-white shadow-lg" : "bg-white/10 hover:bg-white/20"}`}
-              >
-                {a}
-              </button>
-            ))}
-          </div>
-
-          <div className="w-full max-w-sm space-y-4">
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Tu nombre"
-              className="text-center text-xl font-bold h-14 rounded-2xl bg-white border-0 text-gray-900 placeholder:text-gray-300 shadow-xl"
-              maxLength={20}
-              onKeyDown={(e) => e.key === "Enter" && name.trim() && joinGame()}
-            />
-            {error && <p className="text-red-400 text-center text-sm font-semibold">{error}</p>}
-            <Button
-              className="w-full h-14 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-black text-lg rounded-2xl shadow-lg shadow-green-500/30"
-              onClick={joinGame}
-              disabled={!name.trim() || joining}
-            >
-              {joining ? <Loader2 className="w-5 h-5 animate-spin" /> : "¡Unirme!"}
-            </Button>
-          </div>
-        </div>
-      );
+      return renderAvatarScreen({ avatar, setAvatar, name, setName, error, joining, joinGame });
     }
 
     // Waiting in lobby
@@ -390,233 +320,40 @@ export default function PlayerJoin() {
 
     // Answered - waiting for timer or results
     if (step === "answered") {
-      return (
-        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col">
-          {renderGameHeader()}
-
-          <div className="flex-1 flex flex-col items-center justify-center px-4 max-w-md mx-auto w-full">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="bg-white/10 backdrop-blur-md rounded-3xl p-6 sm:p-8 border border-white/15 text-center shadow-2xl w-full"
-            >
-              <div className="text-7xl sm:text-8xl mb-4">
-                {lastResult?.isCorrect ? "🎉" : "🤞"}
-              </div>
-
-              <h2 className="text-2xl sm:text-3xl font-black text-white mb-2">
-                ¡Respuesta Registrada!
-              </h2>
-
-              {lastResult?.isCorrect ? (
-                <div className="bg-emerald-500/20 border border-emerald-500/40 rounded-2xl py-2 px-4 inline-block mb-4">
-                  <span className="text-emerald-300 font-black text-lg sm:text-xl">
-                    +{lastResult.points} pts en juego
-                  </span>
-                </div>
-              ) : (
-                <p className="text-white/60 text-sm mb-4">Analizando respuesta...</p>
-              )}
-
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-center gap-2 text-white/70 text-sm">
-                  <Loader2 className="w-4 h-4 animate-spin text-yellow-400" />
-                  <span>Esperando a los demás jugadores...</span>
-                </div>
-
-                <div className="bg-black/20 rounded-xl py-2 px-3 text-xs text-white/50 font-bold">
-                  {answeredCount} de {playersList.length} jugadores han respondido
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      );
+      return renderAnsweredScreen({ renderGameHeader, lastResult, answeredCount, playersList });
     }
 
     // Result - Dynamic Leaderboard and Position Change (Kahoot Style)
     if (step === "result") {
-      const sortedPlayers = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
-      const currentRank = sortedPlayers.findIndex((p) => p.id === playerId) + 1;
-      const prevRank = previousRankRef.current;
-      const rankDelta = prevRank ? prevRank - currentRank : 0; // positivo = subió
-
-      // Obtener puntos de la ronda actual
-      const myPlayerObj = sortedPlayers.find((p) => p.id === playerId);
-      const myCurrentRoundAnswer = (myPlayerObj?.answers || []).find(
-        (a) => a.question_index === currentIndex
-      );
-      const roundEarned = myCurrentRoundAnswer?.points_earned || 0;
-      const isCorrectRound = myCurrentRoundAnswer?.is_correct || false;
-
-      return (
-        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col pb-8">
-          {renderGameHeader()}
-
-          <div className="flex-1 flex flex-col items-center px-4 max-w-lg mx-auto w-full gap-4 pt-2">
-            {/* 1. Tarjeta de resultado inmediato de la pregunta */}
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className={`w-full rounded-2xl p-4 text-center border shadow-xl ${
-                isCorrectRound
-                  ? "bg-gradient-to-r from-emerald-500/30 to-green-600/30 border-emerald-400/50"
-                  : myCurrentRoundAnswer
-                  ? "bg-gradient-to-r from-red-500/30 to-rose-600/30 border-red-400/50"
-                  : "bg-white/10 border-white/20"
-              }`}
-            >
-              <div className="flex items-center justify-center gap-3">
-                <span className="text-3xl">
-                  {isCorrectRound ? "🎉" : myCurrentRoundAnswer ? "❌" : "⏰"}
-                </span>
-                <div className="text-left">
-                  <h3 className="text-white font-black text-lg sm:text-xl">
-                    {isCorrectRound ? "¡Respuesta Correcta!" : myCurrentRoundAnswer ? "Respuesta Incorrecta" : "Tiempo Agotado"}
-                  </h3>
-                  <p className="text-white/80 text-xs sm:text-sm font-bold">
-                    {isCorrectRound ? `+${roundEarned} pts ganados` : "+0 pts en esta ronda"}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* 2. Banner dinámico de cambio de posición (Kahoot style) */}
-            <motion.div
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              className={`w-full rounded-2xl py-3 px-4 flex items-center justify-between border ${
-                rankDelta > 0
-                  ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
-                  : rankDelta < 0
-                  ? "bg-orange-500/20 border-orange-400/40 text-orange-300"
-                  : "bg-blue-500/20 border-blue-400/40 text-blue-200"
-              }`}
-            >
-              <div className="flex items-center gap-2 font-black text-sm sm:text-base">
-                {rankDelta > 0 ? (
-                  <>
-                    <TrendingUp className="w-5 h-5 text-emerald-400" />
-                    <span>¡Subiste {rankDelta} {rankDelta === 1 ? "puesto" : "puestos"}!</span>
-                  </>
-                ) : rankDelta < 0 ? (
-                  <>
-                    <TrendingDown className="w-5 h-5 text-orange-400" />
-                    <span>Bajaste {Math.abs(rankDelta)} {Math.abs(rankDelta) === 1 ? "puesto" : "puestos"}</span>
-                  </>
-                ) : (
-                  <>
-                    <Minus className="w-5 h-5 text-blue-400" />
-                    <span>Mantienes tu posición</span>
-                  </>
-                )}
-              </div>
-
-              <span className="font-black text-lg sm:text-xl bg-black/30 px-3 py-0.5 rounded-xl text-white">
-                Puesto #{currentRank}
-              </span>
-            </motion.div>
-
-            {/* 3. Tabla de Clasificación en Vivo (Live Leaderboard) */}
-            <div className="w-full space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <h4 className="text-white/80 font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center gap-1.5">
-                  <Trophy className="w-4 h-4 text-yellow-400" /> Clasificación en Vivo
-                </h4>
-                <span className="text-white/40 text-xs">
-                  {currentIndex + 1 < totalQuestions ? "Siguiente pregunta en breve..." : "Finalizando..."}
-                </span>
-              </div>
-
-              <Leaderboard
-                players={playersList}
-                maxShow={5}
-                highlightPlayerId={playerId}
-                currentQuestionIndex={currentIndex}
-              />
-            </div>
-          </div>
-        </div>
-      );
+      return renderResultScreen({
+        renderGameHeader,
+        playersList,
+        playerId,
+        prevRank: previousRankRef.current,
+        currentIndex,
+        totalQuestions,
+      });
     }
 
     // Finished
     if (step === "finished") {
-      const sortedPlayers = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
-      const myRank = sortedPlayers.findIndex((p) => p.id === playerId) + 1;
-      const me = sortedPlayers.find((p) => p.id === playerId);
-      const myAnswers = me?.answers || [];
-      const correctCount = myAnswers.filter((a) => a.is_correct).length;
-      const incorrectCount = myAnswers.length - correctCount;
-      const unanswered = totalQuestions - myAnswers.length;
-      const accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
-
-      return (
-        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 flex flex-col items-center justify-center px-4 py-8 overflow-y-auto">
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-center w-full max-w-lg">
-            <div className="text-8xl mb-4">{myRank === 1 ? "🥇" : myRank === 2 ? "🥈" : myRank === 3 ? "🥉" : "🎮"}</div>
-            <h2 className="text-3xl font-black text-white mb-2">¡Juego terminado!</h2>
-            <p className="text-white/60 text-xl mb-1">Posición final: #{myRank}</p>
-            <p className="text-4xl font-black text-yellow-400 mb-6">{myScore} pts</p>
-
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6 w-full">
-              <div className="bg-green-500/20 border border-green-500/30 rounded-2xl p-2 sm:p-4">
-                <div className="text-2xl sm:text-3xl font-black text-green-400">{correctCount}</div>
-                <div className="text-white/60 text-[10px] sm:text-xs font-bold mt-1">Correctas</div>
-              </div>
-              <div className="bg-red-500/20 border border-red-500/30 rounded-2xl p-2 sm:p-4">
-                <div className="text-2xl sm:text-3xl font-black text-red-400">{incorrectCount}</div>
-                <div className="text-white/60 text-[10px] sm:text-xs font-bold mt-1">Incorrectas</div>
-              </div>
-              <div className="bg-white/10 border border-white/20 rounded-2xl p-2 sm:p-4">
-                <div className="text-2xl sm:text-3xl font-black text-white">{accuracy}%</div>
-                <div className="text-white/60 text-[10px] sm:text-xs font-bold mt-1">Acierto</div>
-              </div>
-            </div>
-
-            {unanswered > 0 && (
-              <p className="text-white/40 text-sm mb-4">{unanswered} sin responder</p>
-            )}
-
-            <div className="mb-8">
-              <Podium players={sortedPlayers} />
-            </div>
-
-            <div className="flex flex-col sm:flex-row justify-center gap-3 w-full">
-              <Button
-                disabled={downloadingPdf}
-                className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold rounded-2xl px-6"
-                onClick={async () => {
-                  setDownloadingPdf(true);
-                  try {
-                    await generatePlayerIndividualReport(session, name);
-                  } finally {
-                    setDownloadingPdf(false);
-                  }
-                }}
-              >
-                {downloadingPdf ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : "📥 "}
-                {downloadingPdf ? "Generando..." : "Mi Reporte"}
-              </Button>
-              <Button
-                className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold rounded-2xl px-8"
-                onClick={() => {
-                  setStep("pin");
-                  setPin("");
-                  setSession(null);
-                  setMyScore(0);
-                  setMyStreak(0);
-                  setSelectedAnswer(null);
-                  setLastResult(null);
-                }}
-              >
-                Jugar otro
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      );
+      return renderFinishedScreen({
+        session,
+        playersList,
+        playerId,
+        totalQuestions,
+        name,
+        myScore,
+        downloadingPdf,
+        setDownloadingPdf,
+        setStep,
+        setPin,
+        setSession,
+        setMyScore,
+        setMyStreak,
+        setSelectedAnswer,
+        setLastResult,
+      });
     }
 
     return null;

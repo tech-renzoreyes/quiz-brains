@@ -2,14 +2,13 @@ import React, { useState, useEffect, useRef } from "react";
 import { api } from "@/api/apiClient";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Save, Play, Loader2, Settings, Zap, Bot, BookOpen, Layers, Hash } from "lucide-react";
+import { Plus } from "lucide-react";
 import QuestionEditor from "@/components/quiz/QuestionEditor";
 import ImportPanel from "@/components/quiz/ImportPanel";
 import CategoryManagerDialog from "@/components/quiz/CategoryManagerDialog";
+import QuizEditorHeader from "@/components/quiz/QuizEditorHeader";
+import QuizMetadataCard from "@/components/quiz/QuizMetadataCard";
+import QuizSettingsPanel from "@/components/quiz/QuizSettingsPanel";
 import { generateGamePin, MUSIC_TRACKS } from "@/lib/gameUtils";
 import AISettingsDialog from "@/components/settings/AISettingsDialog";
 
@@ -107,15 +106,6 @@ export default function CreateQuiz() {
       handleLaunchGame();
     }
   }, [loading, searchParams, id]);
-
-  const formatDate = (ms) => {
-    if (!ms) return "";
-    return new Date(ms).toLocaleString('es-PE', { 
-      timeZone: 'America/Lima', 
-      dateStyle: 'medium', 
-      timeStyle: 'short' 
-    });
-  };
 
   const loadQuiz = async () => {
     try {
@@ -296,281 +286,50 @@ export default function CreateQuiz() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-white/10 backdrop-blur-xl bg-purple-900/80">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => navigate("/docente")}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div className="flex items-center gap-2">
-              <Zap className="w-5 h-5 text-yellow-400" />
-              <span className="text-white font-bold hidden sm:block">Quiz Brains</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => setAiSettingsOpen(true)}>
-              <Bot className="w-4 h-4 mr-1" /> IA
-            </Button>
-            <Button variant="ghost" size="sm" className="text-white/70 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => setShowSettings(!showSettings)}>
-              <Settings className="w-4 h-4 mr-1" /> Config
-            </Button>
-            <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10 rounded-xl" onClick={() => handleSave()} disabled={saving}>
-              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Save className="w-4 h-4 mr-1" />}
-              Guardar
-            </Button>
-            <Button size="sm" className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl" onClick={handleLaunchGame} disabled={questions.filter(q => q.question.trim()).length === 0}>
-              <Play className="w-4 h-4 mr-1" /> Iniciar
-            </Button>
-          </div>
-        </div>
-      </header>
+      <QuizEditorHeader
+        navigate={navigate}
+        saving={saving}
+        questions={questions}
+        showSettings={showSettings}
+        setShowSettings={setShowSettings}
+        setAiSettingsOpen={setAiSettingsOpen}
+        handleSave={handleSave}
+        handleLaunchGame={handleLaunchGame}
+      />
 
       <main className="max-w-5xl mx-auto px-4 py-6">
         {/* Title & Category Metadata Card */}
-        <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 p-5 mb-6 space-y-4">
-          <Textarea
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Título del Quiz..."
-            className="text-2xl font-black bg-transparent border-0 text-white placeholder:text-white/30 focus-visible:ring-0 p-0 resize-none overflow-hidden"
-            rows={1}
-            onInput={(e) => {
-              e.target.style.height = "auto";
-              e.target.style.height = e.target.scrollHeight + "px";
-            }}
-          />
-
-          {/* Categorization Pickers (Course, Module, Topic, Description) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-white/10">
-            {/* Course Selector */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-white/70 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-blue-400" /> Clase / Curso
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCategoryManagerOpen(true)}
-                  className="text-purple-400 hover:text-purple-300 text-[11px] font-normal underline"
-                >
-                  Gestionar
-                </button>
-              </label>
-              <Select 
-                value={courseId || (categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) ? categories.find(c => c.name.toLowerCase() === courseName.toLowerCase())?.id : (courseName && courseName !== "General" ? "__custom__" : "__general__"))} 
-                onValueChange={handleSelectCourse}
-              >
-                <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs">
-                  <SelectValue placeholder="Seleccionar Clase / Curso..." />
-                </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white">
-                  <SelectItem value="__general__" className="text-xs text-white/70">
-                    📁 General (Sin Clase)
-                  </SelectItem>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id} className="text-xs">
-                      <span className="mr-2">{cat.icon || "📚"}</span>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                  {courseName && !categories.some(c => c.name.toLowerCase() === courseName.toLowerCase()) && courseName !== "General" && (
-                    <SelectItem value="__custom__" className="text-xs text-blue-300">
-                      📖 {courseName} (Personalizado)
-                    </SelectItem>
-                  )}
-                  <SelectItem value="__new__" className="text-xs text-purple-400 font-bold border-t border-white/10 mt-1">
-                    <Plus className="w-3 h-3 inline mr-1" /> + Crear Nueva Clase...
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Module / Unit Selector (Optional) */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-white/70 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-purple-400" /> Módulo (Opcional)
-                </span>
-                {courseId && !quickNewModule && (
-                  <button
-                    type="button"
-                    onClick={() => setQuickNewModule(true)}
-                    className="text-purple-400 hover:text-purple-300 text-[11px] font-normal underline"
-                  >
-                    + Nuevo
-                  </button>
-                )}
-              </label>
-
-              {quickNewModule ? (
-                <div className="flex gap-1.5">
-                  <Input
-                    value={newModuleInput}
-                    onChange={(e) => setNewModuleInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleQuickAddModule();
-                      }
-                    }}
-                    placeholder="Nuevo módulo..."
-                    className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
-                    autoFocus
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleQuickAddModule}
-                    className="bg-purple-600 hover:bg-purple-500 text-white rounded-xl h-10 px-2.5 text-xs shrink-0"
-                  >
-                    Añadir
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setQuickNewModule(false)}
-                    className="text-white/50 hover:text-white rounded-xl h-10 px-2 text-xs shrink-0"
-                  >
-                    ✕
-                  </Button>
-                </div>
-              ) : (
-                <Select 
-                  value={moduleName || "none"} 
-                  onValueChange={(val) => {
-                    if (val === "__new_mod__") {
-                      setQuickNewModule(true);
-                    } else if (val === "none") {
-                      setModuleName("");
-                    } else {
-                      setModuleName(val);
-                    }
-                  }}
-                  disabled={!courseId && availableModules.length === 0}
-                >
-                  <SelectTrigger className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs disabled:opacity-40">
-                    <SelectValue placeholder={courseId ? "Sin Módulo" : "Elige clase"} />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-white/10 text-white">
-                    <SelectItem value="none" className="text-xs text-white/70 italic">
-                      Sin Módulo (Directo a Clase)
-                    </SelectItem>
-                    {availableModules.map((mod, i) => (
-                      <SelectItem key={i} value={mod} className="text-xs">
-                        {mod}
-                      </SelectItem>
-                    ))}
-                    {courseId && (
-                      <SelectItem value="__new_mod__" className="text-xs text-purple-400 font-bold border-t border-white/10 mt-1">
-                        <Plus className="w-3 h-3 inline mr-1" /> + Agregar Nuevo Módulo...
-                      </SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            {/* Topic / Topic Number Input */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-white/70 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <Hash className="w-3.5 h-3.5 text-emerald-400" /> Tema o # de Tema
-                </span>
-                <span className="text-[10px] text-white/40 font-normal">Opcional</span>
-              </label>
-              <Input
-                value={topicName}
-                onChange={(e) => setTopicName(e.target.value)}
-                placeholder="Ej: Tema 1: La Célula"
-                className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
-              />
-            </div>
-
-            {/* Description */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-white/70 block">Descripción opcional</label>
-              <Input
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Ej: Repaso quincenal..."
-                className="bg-white/10 border-white/15 text-white h-10 rounded-xl text-xs placeholder:text-white/30"
-              />
-            </div>
-          </div>
-
-          {/* Creation & Edit Timestamps */}
-          {createdAt && (
-            <div className="flex items-center justify-between text-[11px] text-white/40 pt-2 border-t border-white/5 font-medium">
-              <span>🕒 Creado: {formatDate(createdAt)}</span>
-              {updatedAt && (updatedAt - createdAt > 60000) && (
-                <span className="text-purple-300/80">✏️ Última modificación: {formatDate(updatedAt)}</span>
-              )}
-            </div>
-          )}
-        </div>
+        <QuizMetadataCard
+          title={title}
+          setTitle={setTitle}
+          categories={categories}
+          courseId={courseId}
+          courseName={courseName}
+          handleSelectCourse={handleSelectCourse}
+          setCategoryManagerOpen={setCategoryManagerOpen}
+          availableModules={availableModules}
+          moduleName={moduleName}
+          setModuleName={setModuleName}
+          quickNewModule={quickNewModule}
+          setQuickNewModule={setQuickNewModule}
+          newModuleInput={newModuleInput}
+          setNewModuleInput={setNewModuleInput}
+          handleQuickAddModule={handleQuickAddModule}
+          topicName={topicName}
+          setTopicName={setTopicName}
+          description={description}
+          setDescription={setDescription}
+          createdAt={createdAt}
+          updatedAt={updatedAt}
+        />
 
         {/* Settings Panel */}
         {showSettings && (
-          <div className="bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 p-5 mb-6 space-y-4">
-            <h3 className="text-white font-bold flex items-center gap-2"><Settings className="w-4 h-4" /> Configuración</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-white/70 text-sm">Tiempo por defecto</label>
-                <Select value={String(settings.default_time_limit)} onValueChange={(v) => setSettings({ ...settings, default_time_limit: Number(v) })}>
-                  <SelectTrigger className="bg-white/10 border-white/20 text-white"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {[5, 10, 15, 20, 30, 45, 60, 90, 120].map((t) => (
-                      <SelectItem key={t} value={String(t)}>{t} segundos</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-white/70 text-sm flex justify-between">
-                  <span>Volumen de música</span>
-                  <span>{settings.music_volume}%</span>
-                </label>
-                <input
-                  type="range" min="0" max="100"
-                  value={settings.music_volume}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setSettings({ ...settings, music_volume: val });
-                    playMusicPreview(settings.background_music, val);
-                  }}
-                  className="w-full accent-purple-500"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-white/70 text-sm">Música de fondo</label>
-                <Select value={settings.background_music || 'none'} onValueChange={(v) => {
-                  setSettings({ ...settings, background_music: v });
-                  playMusicPreview(v, settings.music_volume);
-                }}>
-                  <SelectTrigger className="bg-white/10 border-white/20 text-white"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {MUSIC_TRACKS.map((track) => (
-                      <SelectItem key={track.id} value={track.id}>{track.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {[
-                { key: "manual_progression", label: "Manual (Tú controlas)" },
-                { key: "shuffle_questions", label: "Mezclar preguntas" },
-                { key: "shuffle_options", label: "Mezclar opciones" },
-                { key: "show_leaderboard", label: "Mostrar clasificación" },
-                { key: "sound_enabled", label: "Sonidos activados" },
-              ].map((item) => (
-                <div key={item.key} className="flex items-center justify-between">
-                  <label className="text-white/70 text-sm">{item.label}</label>
-                  <Switch checked={settings[item.key]} onCheckedChange={(v) => setSettings({ ...settings, [item.key]: v })} />
-                </div>
-              ))}
-            </div>
-          </div>
+          <QuizSettingsPanel
+            settings={settings}
+            setSettings={setSettings}
+            playMusicPreview={playMusicPreview}
+          />
         )}
 
         {/* Import / Generate */}

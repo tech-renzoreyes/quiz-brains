@@ -32,6 +32,7 @@ Este archivo es el tablero central de tareas y tickets del proyecto **Quiz Brain
 
 ## ✅ COMPLETADOS RECIENTES (DONE)
 
+- [x] **[TICKET-10]** Archivos de código bajo 400 líneas sin cambiar el comportamiento: 8 archivos partidos en módulos hermanos (`GeneralExamDialog`, `Dashboard`, `PlayerJoin`, `CreateQuiz`, `HostGame`, `CategoryManagerDialog`, `examGenerator`, `server.js`), con sus exportaciones intactas.
 - [x] **[TICKET-09]** Unificación de ramas en `main`: fusión de `feat/player-view-leaderboard` y retiro de `feat/server-side-game-loop` y `feature/custom-backend`, ya contenidas en `main`.
 - [x] **[TICKET-08]** Compuertas en verde: anotaciones JSDoc faltantes en componentes base y utilidades (106 errores de `npm run typecheck`), declaración de `module` para `canvas-confetti` y retiro de un import sin usar (`ImportPanel.jsx`). El bundle compilado es idéntico.
 - [x] **[TICKET-07]** Generador Inteligente de Examen General / Repaso (Zero AI Cost): Motor analítico (`examGenerator.js`) y modal interactivo (`GeneralExamDialog.jsx`) para compilar exámenes de quizes anteriores con selección por módulo en 1 clic, cuota mínima garantizada por quiz, priorización por tasa de error histórico y tiempo de demora de los alumnos, opciones completas de configuración de juego y guardado/lanzamiento directo.
